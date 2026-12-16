@@ -1,0 +1,86 @@
+{
+  "knocker.idle": {
+    "subtitle": "subtitles.obsessedknocker.knocker_idle",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/idle1",
+      "obsessedknocker:mob/scary_knocker/idle/idle2",
+      "obsessedknocker:mob/scary_knocker/idle/idle3"
+    ]
+  },
+  "knocker.spawn": {
+    "subtitle": "subtitles.obsessedknocker.knocker_spawn",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/spawn1",
+      "obsessedknocker:mob/scary_knocker/idle/spawn2"
+    ]
+  },
+  "knocker.breath": {
+    "subtitle": "subtitles.obsessedknocker.knocker_breath",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/breath",
+      "obsessedknocker:mob/scary_knocker/idle/whistle1",
+      "obsessedknocker:mob/scary_knocker/idle/whistle2",
+      "obsessedknocker:mob/scary_knocker/idle/whistle3",
+      "obsessedknocker:mob/scary_knocker/idle/whistle4",
+      "obsessedknocker:mob/scary_knocker/idle/whistle5",
+      "obsessedknocker:mob/scary_knocker/idle/whistle6",
+      "obsessedknocker:mob/scary_knocker/idle/whistle7",
+      "obsessedknocker:mob/scary_knocker/idle/whistle8"
+    ]
+  },
+  "knocker.scare": {
+    "subtitle": "subtitles.obsessedknocker.knocker_scare",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/scare"
+    ]
+  },
+  "knocker.death": {
+    "subtitle": "subtitles.obsessedknocker.knocker_death",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/scare"
+    ]
+  },
+  "knocker.hit": {
+    "subtitle": "subtitles.obsessedknocker.knocker_hit",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/idle1",
+      "obsessedknocker:mob/scary_knocker/idle/idle2",
+      "obsessedknocker:mob/scary_knocker/idle/idle3"
+    ]
+  },
+  "knocker.whistle": {
+    "subtitle": "subtitles.obsessedknocker.knocker_whistle",
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/idle/whistle1",
+      "obsessedknocker:mob/scary_knocker/idle/whistle2",
+      "obsessedknocker:mob/scary_knocker/idle/whistle3",
+      "obsessedknocker:mob/scary_knocker/idle/whistle4",
+      "obsessedknocker:mob/scary_knocker/idle/whistle5",
+      "obsessedknocker:mob/scary_knocker/idle/whistle6",
+      "obsessedknocker:mob/scary_knocker/idle/whistle7",
+      "obsessedknocker:mob/scary_knocker/idle/whistle8"
+    ]
+  },
+  "knocker.sounddoor": {
+    "subtitle": "subtitles.obsessedknocker.knocker_sounddoor",
+    "sounds": [
+      "obsessedknocker:mob/scary_sounddoor/say/say1",
+      "obsessedknocker:mob/scary_sounddoor/say/say2",
+      "obsessedknocker:mob/scary_sounddoor/say/say3",
+      "obsessedknocker:mob/scary_sounddoor/say/say4"
+    ]
+  },
+  "knocker.soundwindow": {
+    "subtitle": "subtitles.obsessedknocker.knocker_soundwindow",
+    "sounds": [
+      "obsessedknocker:mob/scary_sounddoor/say/say5",
+      "obsessedknocker:mob/scary_sounddoor/say/say6"
+    ]
+  }
+}

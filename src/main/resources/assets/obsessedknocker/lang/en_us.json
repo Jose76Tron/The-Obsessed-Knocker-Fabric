@@ -1,0 +1,17 @@
+{
+  "item.obsessedknocker.whisper": "§8The Whisper",
+  "item.obsessedknocker.knocker_spawn_egg": "Spawn §4The Knocker",
+  "entity.obsessedknocker.knocker": "The Knocker",
+  "itemGroup.obsessedknocker.knocker": "The Obsessed Knocker",
+  "subtitles.obsessedknocker.knocker_idle": "The Knocker mutters",
+  "subtitles.obsessedknocker.knocker_spawn": "The Knocker arrives",
+  "subtitles.obsessedknocker.knocker_breath": "Something breathes nearby",
+  "subtitles.obsessedknocker.knocker_scare": "The Knocker lunges",
+  "subtitles.obsessedknocker.knocker_death": "The Knocker shrieks",
+  "subtitles.obsessedknocker.knocker_hit": "The Knocker recoils",
+  "subtitles.obsessedknocker.knocker_whistle": "A whistle in the dark",
+  "subtitles.obsessedknocker.knocker_sounddoor": "A voice at the door",
+  "subtitles.obsessedknocker.knocker_soundwindow": "A voice at the window",
+  "obsessedknocker.command.bond.header": "[ The Knocker ]",
+  "obsessedknocker.menu.title": "The Knocker"
+}

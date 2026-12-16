@@ -1,0 +1,17 @@
+{
+  "item.obsessedknocker.whisper": "§8El Susurro",
+  "item.obsessedknocker.knocker_spawn_egg": "Generar §4The Knocker",
+  "entity.obsessedknocker.knocker": "The Knocker",
+  "itemGroup.obsessedknocker.knocker": "The Obsessed Knocker",
+  "subtitles.obsessedknocker.knocker_idle": "The Knocker murmura",
+  "subtitles.obsessedknocker.knocker_spawn": "The Knocker llega",
+  "subtitles.obsessedknocker.knocker_breath": "Algo respira cerca",
+  "subtitles.obsessedknocker.knocker_scare": "The Knocker se abalanza",
+  "subtitles.obsessedknocker.knocker_death": "The Knocker chilla",
+  "subtitles.obsessedknocker.knocker_hit": "The Knocker se estremece",
+  "subtitles.obsessedknocker.knocker_whistle": "Un silbido en la oscuridad",
+  "subtitles.obsessedknocker.knocker_sounddoor": "Una voz en la puerta",
+  "subtitles.obsessedknocker.knocker_soundwindow": "Una voz en la ventana",
+  "obsessedknocker.command.bond.header": "[ The Knocker ]",
+  "obsessedknocker.menu.title": "The Knocker"
+}

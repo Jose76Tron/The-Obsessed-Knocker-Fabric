@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 1,
+	"id": "obsessedknocker",
+	"version": "${version}",
+	"name": "The Obsessed Knocker",
+	"description": "Port a Fabric de Java Edition (Minecraft 26.4) del addon de Bedrock 'The Obsessed Knocker' de Poosh (concepto original de m_productions15). Incluye traducción completa al español e inglés.",
+	"authors": [
+		"Jose76Tron (port a Fabric)",
+		"Poosh (addon original)",
+		"m_productions15 (concepto original)"
+	],
+	"contact": {
+		"homepage": "https://github.com/Jose76Tron/The-Obsessed-Knocker-Fabric",
+		"sources": "https://github.com/Jose76Tron/The-Obsessed-Knocker-Fabric",
+		"issues": "https://github.com/Jose76Tron/The-Obsessed-Knocker-Fabric/issues"
+	},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/obsessedknocker/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.jose76tron.obsessedknocker.ObsessedKnocker"
+		],
+		"client": [
+			"io.github.jose76tron.obsessedknocker.client.ObsessedKnockerClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
