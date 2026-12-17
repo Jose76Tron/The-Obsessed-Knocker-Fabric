@@ -11,7 +11,6 @@ import io.github.jose76tron.obsessedknocker.registry.ModItems;
 import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerScheduler;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
@@ -58,22 +57,7 @@ public class ObsessedKnocker implements ModInitializer {
 			KnockerManager.resetTransient();
 		});
 
-		// ---------------------------------------------------------------- player join: The Whisper
-		ServerPlayerEvents.JOIN.register(player -> {
-			MinecraftServer server = player.level().getServer();
-			if (server == null) {
-				return;
-			}
-			int now = server.getTickCount();
-			int[] delays = {1, 5, 20, 60, 100};
-			for (int delay : delays) {
-				KnockerScheduler.run(now, delay, () -> {
-					if (server.getPlayerList().getPlayer(player.getUUID()) == player && player.isAlive()) {
-						KnockerManager.giveWhisperIfMissing(player);
-					}
-				});
-			}
-		});
+		// The Whisper is a creative-only item: it is intentionally never handed out automatically.
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			ServerPlayer player = handler.getPlayer();
 			if (player != null) {

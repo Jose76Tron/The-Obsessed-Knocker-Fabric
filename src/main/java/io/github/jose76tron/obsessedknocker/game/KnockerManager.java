@@ -3,13 +3,10 @@ package io.github.jose76tron.obsessedknocker.game;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
 import io.github.jose76tron.obsessedknocker.entity.KnockerEntity;
 import io.github.jose76tron.obsessedknocker.entity.KnockerMode;
-import io.github.jose76tron.obsessedknocker.menu.Dialogue;
 import io.github.jose76tron.obsessedknocker.registry.ModEntities;
 import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerScheduler;
 import io.github.jose76tron.obsessedknocker.util.KnockerUtil;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,17 +21,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
- * Server side orchestration: tick scheduler, whisper upkeep, natural spawns and shared helpers.
+ * Server side orchestration: tick scheduler, natural spawns and shared helpers.
  */
 public final class KnockerManager {
-	private static final Map<UUID, Long> LAST_WHISPER_GIVE = new HashMap<>();
-
 	private KnockerManager() {
 	}
 
@@ -42,11 +34,6 @@ public final class KnockerManager {
 		int tick = server.getTickCount();
 		KnockerScheduler.tick(tick);
 
-		if (tick % 200 == 0) {
-			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-				giveWhisperIfMissing(player);
-			}
-		}
 		if (tick % 5 == 0) {
 			StalkManager.tick(server);
 		}
@@ -58,23 +45,7 @@ public final class KnockerManager {
 		}
 	}
 
-	// ------------------------------------------------------------------ whisper item
-
-	public static boolean hasWhisper(ServerPlayer player) {
-		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-			if (stack.getItem() == io.github.jose76tron.obsessedknocker.registry.ModItems.WHISPER) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	public static void giveWhisperIfMissing(ServerPlayer player) {
-		if (player.isSpectator() || hasWhisper(player)) {
-			return;
-		}
-		giveItem(player, new ItemStack(io.github.jose76tron.obsessedknocker.registry.ModItems.WHISPER));
-	}
+	// ------------------------------------------------------------------ shared helpers
 
 	public static void giveItem(ServerPlayer player, ItemStack stack) {
 		if (stack.isEmpty()) {
@@ -198,6 +169,5 @@ public final class KnockerManager {
 
 	public static void resetTransient() {
 		StalkManager.clear();
-		LAST_WHISPER_GIVE.clear();
 	}
 }

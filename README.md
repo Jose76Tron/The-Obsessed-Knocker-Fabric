@@ -45,7 +45,7 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 - Efectos ambientales: respiración cercana, silbidos lejanos, mensajes en la barra de acción (`...`, `You are not alone.`) y oscuridad repentina cuando está muy cerca.
 
 ### The Whisper y el menú de diálogo
-- Al entrar al mundo recibes **The Whisper** (`obsessedknocker:whisper`); si lo pierdes, se te vuelve a dar automáticamente cada 10 segundos.
+- **The Whisper** (`obsessedknocker:whisper`) es un objeto de la pestaña creativa **The Obsessed Knocker**: no se entrega automáticamente al entrar al mundo ni se repone solo; si lo quieres en supervivencia, consíguelo con `/give` o desde el inventario de creativo.
 - Haz clic derecho con The Whisper, o directamente sobre el Knocker, para abrir el menú de diálogo:
   - 4 páginas con las 52 preguntas originales y el submenú **The Event** (6 preguntas de trasfondo).
   - Respuestas aleatorias por nivel de vínculo, con las mismas frases, colores y bonificaciones de vínculo que el script original.
@@ -57,7 +57,7 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 - Comando de chat **`.bond`** (como en el original): `.bond` muestra el vínculo, `.bond 300` lo fija, `.bond +50` / `.bond -50` lo modifican.
 
 ### Objetos
-- **The Whisper** (`obsessedknocker:whisper`): objeto de pila máxima 1 con la textura original.
+- **The Whisper** (`obsessedknocker:whisper`): objeto de pila máxima 1 con la textura original, disponible en la pestaña creativa **The Obsessed Knocker** (no se da automáticamente a los jugadores).
 - **Huevo de generación de The Knocker** (`obsessedknocker:knocker_spawn_egg`): en la pestaña creativa propia "The Obsessed Knocker" y en la pestaña de Huevos de generación.
 
 ## Idioma y traducción
