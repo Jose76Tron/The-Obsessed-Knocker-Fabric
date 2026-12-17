@@ -29,20 +29,17 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 - Entidad `obsessedknocker:knocker` ("The Knocker"), 200 PS, velocidad 0.24, daño 9, resistencia al empuje y al fuego, inmune a caídas, explosiones, proyectiles, fuego, lava, ahogamiento, asfixia, magia, wither, rayos y espinas.
 - Modelo, texturas (incluidas las variantes `knockerx`, `knockert`, `knockers`, `knockerm` e `invisible`) y las animaciones originales (`knock`, `chest`, `stutter`, `look`).
 - Sonidos originales del addon (respiración, silbidos, aparición, susto, golpes, voces en puerta/ventana).
-- **Generación natural:** sólo de noche, en superficie del Overworld, a 24–64 bloques del jugador, después de **2 días completos de mundo** (48.000 ticks), y sólo puede existir **un Knocker natural a la vez**. También se puede invocar con el huevo de generación o `/summon obsessedknocker:knocker`.
-- **Ciclo día/noche:** al amanecer se vuelve invisible, busca una cama cercana y desaparece a los 15 segundos; al anochecer despierta.
+- **Generación natural (rara, por noches):** un planificador persistente decide una sola vez por noche si hay visita. Sólo puede aparecer **una visita natural a la vez**, nunca en noches consecutivas: tras cada visita descansa un mínimo de **2 noches** más una espera aleatoria de **0–3 noches** (2–5 noches de descanso; por defecto la siguiente visita permitida cae entre 3 y 6 noches después). La primera noche elegible es la **noche 2** (48.000 ticks de mundo) y la probabilidad por noche elegible es del **25 %**, así que muchas noches no aparece nada. Aparece en superficie del Overworld a **44–64 bloques** del jugador, preferentemente **detrás o a un lado** y fuera de su vista, y de forma **totalmente silenciosa** (sin sonido ni partículas). Todo esto se ajusta en `config/obsessedknocker.json`.
+- **Ciclo día/noche:** las visitas naturales terminan en silencio al **amanecer** o al agotar su **presupuesto de tiempo** (180 s por defecto). Los Knockers invocados con el menú (`Find me`/`Help`), el huevo de generación o `/summon` se marcan como `bypass`: no cuentan para el planificador, y si les pilla el día se vuelven invisibles y desaparecen a los 15 segundos (si vuelve a hacerse de noche antes de ese tiempo, despiertan).
 
-### Comportamiento durante la noche
-- **Observar / acechar:** si lo miras fijamente (hasta 40 bloques, con línea de visión real) se congela, tiembla y te devuelve la mirada; si dejas de mirarlo, se recoloca a tu espalda. La distancia depende de tu vínculo (Stranger/Watched/Familiar/Obsessed).
-- **Jumpscare:** con vínculo Familiar u Obsessed, si estás solo y se acerca a menos de 5 bloques, puede aparecer de golpe frente a ti, sonar el susto y decirte una frase; luego se vuelve invisible y se retira.
-- **Tocar puertas y ventanas**, romper ventanas cuando no hay nadie cerca, y hablar mientras lo hace.
-- **Regalos** en niveles Familiar y Obsessed (comida, esmeraldas, diamantes, perlas de ender, manzanas doradas...).
-- **Jugar con bloques** (equivalente a `spelen.mcfunction`): fogatas, camas, yunques, mesas de trabajo, libros, cofres, mesas de encantamiento, TNT, tocadiscos, telares, muelas, shulker, colmenas, calderos, compostadores, mesas de cartografía, etc.
-- **Robar cofres** en niveles Stranger/Watched cuando estás lejos: abre el cofre, roba 1–2 montones (20 % de probabilidad) y esconde el botín en un cofre trampa a 18–30 bloques.
-- **Modo furia:** si lo atacas (o si te acercas demasiado en niveles Watched/Familiar sin estar en modo pacifista), te persigue y ataca; puede abrir puertas y romper cristales. Se calma si huyes o pasa el tiempo.
-- **Modo guardián ("Help"):** durante 20 segundos ataca a los monstruos cercanos para protegerte. En nivel Obsessed lo hace de forma pasiva.
-- **Modo pacifista:** con el combate desactivado desde "Check bond" sólo te lanza amenazas (mensajes según tu nivel) cuando te acercas demasiado, sin atacarte.
-- Efectos ambientales: respiración cercana, silbidos lejanos, mensajes en la barra de acción (`...`, `You are not alone.`) y oscuridad repentina cuando está muy cerca.
+### Comportamiento durante la noche (acecho sigiloso)
+- **Acecho oculto:** durante una visita natural el Knocker **no camina hacia ti ni da vueltas**. Acecha inmóvil desde un punto oculto (sin línea de visión) situado a una distancia que depende de tu vínculo: **Stranger 20–32**, **Watched 16–26**, **Familiar 12–20**, **Obsessed 9–15** bloques. Sólo cambia de escondite con un teletransporte silencioso cuando **nadie lo está mirando**, a otro punto oculto detrás o a un lado de ti, con un máximo de ~10 reubicaciones por visita.
+- **Si lo miras, se congela:** cuando te fijas en él (hasta 48 bloques, con línea de visión real y la mira apuntándole) se queda quieto, te devuelve la mirada y empieza a contar. Si mantienes la mirada fija (**5 s** en Stranger, **4,5 s** en Watched, **4 s** en Familiar, **3,5 s** en Obsessed) o te acercas a su **distancia de huida** (**12 / 11 / 9 / 7** bloques según el vínculo), **desaparece en silencio** y la visita termina. En niveles Familiar u Obsessed puede reengancharse **una sola vez** (35 %) teletransportándose a un escondite más lejano en vez de marcharse.
+- **Jumpscare raro:** sólo con vínculo **Familiar u Obsessed**, si estás **solo** en la dimensión, no estás en modo pacifista, han pasado más de **60 s** de visita y el enfriamiento por jugador lo permite (**20 min** por defecto), tiene una pequeña probabilidad (~5 % por segundo) de aparecer de golpe a 2,4 bloques frente a ti, sonar el susto y decirte una frase. Se queda mirándote un segundo y la visita termina.
+- **Modo furia:** sólo se activa **si lo atacas** (con el combate activado). Entonces te persigue y ataca, puede abrir puertas y romper cristales; se calma si huyes o pasa el tiempo.
+- **Modo guardián ("Help"):** durante 20 segundos ataca a los monstruos cercanos para protegerte (sólo mientras el modo guardián está activo).
+- **Modo pacifista:** con el combate desactivado desde "Check bond" no entra en furia ni te ataca aunque lo golpees.
+- **Atmósfera de terror (sutil y oculta):** los sustos ambientales sólo ocurren mientras el Knocker natural está acechando **sin que lo veas**; si lo tienes a la vista o lo estás mirando, **silencio absoluto**. Con un cupo máximo de 3–5 avisos por noche y jugador (según vínculo) y al menos 30 s entre avisos, pueden oírse: respiración cercana (4–16 bloques), un silbido lejano (24–48 bloques), un murmullo (18–40 bloques), **golpes en una puerta cercana** o **voces en un cristal** si estás bajo techo o junto a una ventana, **pasos en el techo**, oscuridad pasajera (3–8 bloques) y algún susurro muy raro en la barra de acción (`...`, `I'm still here.`, `You are not alone.`).
 
 ### The Whisper y el menú de diálogo
 - **The Whisper** (`obsessedknocker:whisper`) es un objeto de la pestaña creativa **The Obsessed Knocker**: no se entrega automáticamente al entrar al mundo ni se repone solo; si lo quieres en supervivencia, consíguelo con `/give` o desde el inventario de creativo.
@@ -64,16 +61,32 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 
 El mod incluye un sistema de traducción propio para **todo el contenido del Knocker** (diálogos, respuestas, amenazas, menús, mensajes del sistema y frases de eventos):
 
-- **Español** (`es`) y **English** (`en`): las 55 categorías de diálogo (865 respuestas), las 4 tandas de amenazas, las 4 páginas del menú, The Event, Check bond, los mensajes de `.bond`/`.lang`, los textos de combate, los regalos, los robos, las frases de furia, los jumpscares y las frases de las acciones con bloques están traducidos en ambos idiomas.
-- **Configuración del idioma por defecto del servidor:** se crea automáticamente `config/obsessedknocker.json`:
+- **Español** (`es`) y **English** (`en`): las 55 categorías de diálogo (865 respuestas), las 4 tandas de amenazas, las 4 páginas del menú, The Event, Check bond, los mensajes de `.bond`/`.lang`, los textos de combate, los regalos, los robos, las frases de furia, los jumpscares, las frases de las acciones con bloques y los susurros ambientales (`ambient`) están traducidos en ambos idiomas.
+- **Configuración del servidor (`config/obsessedknocker.json`):** se crea automáticamente con todos los valores por defecto:
 
   ```json
   {
-    "language": "es"
+    "language": "es",
+    "allow_natural_spawn": true,
+    "spawn_chance_per_night": 0.25,
+    "min_nights_between_visits": 2,
+    "extra_random_nights": 3,
+    "visit_duration_seconds": 180,
+    "jumpscare_enabled": true,
+    "jumpscare_cooldown_seconds": 1200
   }
   ```
 
-  Valores admitidos: `"es"` (español, **por defecto**) o `"en"` (inglés original). El archivo se relee al arrancar el servidor; si el valor no es válido se usa `es`.
+  - `language`: `"es"` (español, **por defecto**) o `"en"` (inglés original).
+  - `allow_natural_spawn`: activa/desactiva las visitas naturales (los Knockers `bypass` del menú/huevo no se ven afectados).
+  - `spawn_chance_per_night`: probabilidad (0–1) de que haya visita en cada noche elegible tras el descanso.
+  - `min_nights_between_visits` (1–30) y `extra_random_nights` (0–30): noches completas de descanso mínimas más un extra aleatorio de 0 a `extra_random_nights`.
+  - `visit_duration_seconds` (5–900): presupuesto máximo de una visita natural antes de retirarse en silencio.
+  - `jumpscare_enabled`: activa/desactiva el jumpscare raro.
+  - `jumpscare_cooldown_seconds` (0–7200): enfriamiento por jugador entre jumpscares (20 min por defecto).
+
+  El archivo se relee al arrancar; las claves ausentes o con valores fuera de rango usan su valor por defecto (con un aviso en el registro) y no hace falta reescribir configs antiguos que sólo tengan `language`. El estado del planificador (última noche evaluada, última visita y próxima noche permitida) se guarda en el mundo con los objetivos de scoreboard `ok_last_night`, `ok_last_visit` y `ok_next_night` del marcador `#knocker`.
+- **Idioma por defecto del servidor:** se toma de la clave `language` de `config/obsessedknocker.json`; si el valor no es válido se usa `es`.
 - **Idioma por jugador (sin tocar el config):**
   - En el menú **Ver vínculo / Check bond** hay un botón de idioma (`Idioma: Español` / `Language: English`): al pulsarlo cambia tu idioma y recarga la pantalla.
   - Comando de chat:
@@ -83,7 +96,7 @@ El mod incluye un sistema de traducción propio para **todo el contenido del Kno
   - La preferencia por jugador se guarda en sus etiquetas (`k_lang_es` / `k_lang_en`) y se mantiene entre sesiones.
 - **Nombres de objetos, entidad, pestaña creativa y subtítulos:** usan los archivos de idioma normales de Minecraft (`assets/obsessedknocker/lang/es_es.json`, `es_mx`, `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve` y `en_us.json`), por lo que siguen el idioma seleccionado en el cliente.
 - **"The Knocker"** se conserva como nombre propio del personaje (también en el prefijo `[ The Knocker ]`); el resto del texto sí cambia de idioma.
-- Los textos están en `assets/obsessedknocker/i18n/en.json` y `assets/obsessedknocker/i18n/es.json` (misma estructura: `ui`, `messages`, `lines`, `responses`, `threats`).
+- Los textos están en `assets/obsessedknocker/i18n/en.json` y `assets/obsessedknocker/i18n/es.json` (misma estructura: `ui`, `messages`, `lines`, `responses`, `threats`, `ambient`).
 
 ## Compilar desde el código
 
@@ -108,9 +121,10 @@ Para probar en desarrollo:
 - `src/main/java/io/github/jose76tron/obsessedknocker/`
   - `ObsessedKnocker.java` – inicialización, red, eventos, `.bond`.
   - `registry/` – registro de entidad, objetos, sonidos y pestaña creativa.
-  - `entity/KnockerEntity.java`, `KnockerMode.java`, `KnockerGoals.java` – entidad y su IA.
-  - `game/KnockerManager.java`, `StalkManager.java`, `AmbientManager.java`, `KnockerActions.java` – aparición natural, acecho/susto, ambiente y acciones con bloques/cofres/regalos.
-  - `i18n/ModLanguage.java`, `KnockerLang.java`, `Translations.java` – sistema de idiomas, config (`config/obsessedknocker.json`), etiquetas por jugador y comando `.lang`.
+  - `entity/KnockerEntity.java`, `KnockerMode.java`, `KnockerGoals.java` – entidad y su IA (acecho en anclas ocultas, congelación al ser observado, huida/desaparición, furia, guardián y sueño de los `bypass`).
+  - `config/KnockerConfig.java` – lectura tolerante y valores por defecto de `config/obsessedknocker.json`.
+  - `game/KnockerManager.java`, `KnockerVisitManager.java`, `StalkManager.java`, `AmbientManager.java`, `KnockerActions.java` – coordinación general, planificador persistente de visitas raras y presupuesto de visita, enfriamiento de jumpscare, capa de atmósfera oculta y utilidades de acciones.
+  - `i18n/ModLanguage.java`, `KnockerLang.java`, `Translations.java` – sistema de idiomas, carga del config (`config/obsessedknocker.json`), etiquetas por jugador y comando `.lang`.
   - `menu/Dialogue.java`, `MenuService.java` – datos de diálogo por idioma y lógica de menús (con botón de cambio de idioma).
   - `bond/BondManager.java` – scoreboard `bond` y mensajes.
   - `network/` – paquetes `OpenMenuPayload` / `MenuSelectPayload` para la interfaz.
@@ -125,8 +139,8 @@ Para probar en desarrollo:
 El addon original mezcla JSON de entidad, scripts `@minecraft/server` (JavaScript), `ActionFormData` y funciones `.mcfunction` con scoreboards y comandos. En Java no existe ese conjunto de comandos, así que la lógica se ha **reimplementado en Java** intentando mantener el mismo comportamiento y todo el contenido (textos, cifras, sonidos, texturas y animaciones):
 
 - Todo el texto visible del Knocker (diálogos, menús, mensajes y frases) está externalizado en `i18n/en.json` y `i18n/es.json`; el inglés reproduce el texto original del addon y el español es su traducción completa.
-- Los diálogos, frases, niveles de vínculo, ganancias de vínculo y la mayoría de reglas numéricas (rango de reagrupación 80 ticks, jumpscare 4800 ticks, 20 s de guardián, 48.000 ticks de primera aparición, etc.) son los del script original.
-- La IA nocturna de Bedrock (funciones `fakkel`, `dief`, `spelen`, eventos `pathx`, `leave`, `window`, etc.) se ha traducido a una máquina de estados en Java: acecho, tocar puertas/ventanas, jugar con bloques, robar, regalos, furia, guardián y sueño diurno.
+- Los diálogos, frases, niveles de vínculo, ganancias de vínculo y varias reglas numéricas (20 s de guardián, 48.000 ticks de primera aparición, etc.) son los del script original.
+- **Rediseño de terror sobre el addon:** la rutina nocturna original (perseguir al jugador, tocar puertas/ventanas, jugar con bloques, robar cofres y regalar objetos) se sustituyó por un **stalker sigiloso**: planificador de visitas raras con noches de descanso, acecho inmóvil en escondites ocultos, congelación/desaparición al ser observado o abordado, jumpscare muy raro y una capa de sonidos y susurros ambientales que sólo se oyen cuando el Knocker está oculto. Las visitas naturales ya no tocan puertas ni ventanas físicamente, no juegan con bloques, no roban ni dejan regalos; los golpes en puertas, voces en cristales y pasos en el techo son ahora avisos fantasma de la capa de atmósfera. La furia sólo se desencadena al atacar al Knocker y el guardián sólo actúa desde el menú ("Help").
 - No se ha portado el *camera shake* (`camerashake` no tiene equivalente directo sencillo en Fabric), ni el bloqueo de luz `light_block_7` que el addon usaba con la antorcha de alma (truco visual de Bedrock), ni estados internos que el propio addon dejaba sin usar (`morgen`, `allowkx`/`allowkh`, etc.).
 - El texto del menú se muestra en una pantalla propia de Java con el mismo aspecto (título, cuerpo y botones; los saltos de línea de los botones se muestran como espacio para que quepan).
 - Los sonidos son los archivos `.ogg` originales del resource pack.

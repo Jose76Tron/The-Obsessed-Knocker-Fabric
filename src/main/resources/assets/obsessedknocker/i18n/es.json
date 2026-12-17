@@ -1901,5 +1901,14 @@
       "Sabes que no quiero hacerte daño. No me obligues.",
       "Sigo aquí. No lo olvides."
     ]
-  ]
+  ],
+  "ambient": {
+    "ellipsis": "§8...",
+    "whisper": [
+      "§8¿Todavía sin dormir?",
+      "§8Sigo aquí.",
+      "§8Puedo oírte respirar.",
+      "§8Ni siquiera notaste que estuve aquí."
+    ]
+  }
 }

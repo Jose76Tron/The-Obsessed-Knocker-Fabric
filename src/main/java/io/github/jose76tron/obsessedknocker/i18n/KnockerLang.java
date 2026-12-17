@@ -1,9 +1,12 @@
 package io.github.jose76tron.obsessedknocker.i18n;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.jose76tron.obsessedknocker.ObsessedKnocker;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
+import io.github.jose76tron.obsessedknocker.config.KnockerConfig;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -12,9 +15,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Language configuration.
+ * Language and gameplay configuration.
  *
- * Server-wide default: config/obsessedknocker.json -> {"language": "es"} ("es" or "en", default "es").
+ * Server-wide default: config/obsessedknocker.json -> {"language": "es", ...gameplay keys...}
+ * ("es" or "en", default "es"). Gameplay keys are parsed by {@link KnockerConfig}.
  * Per-player override: .lang es | .lang en | .lang reset (stored as player tags k_lang_es / k_lang_en),
  * or the language button of the Check bond screen.
  */
@@ -33,10 +37,13 @@ public final class KnockerLang {
 		try {
 			Files.createDirectories(dir);
 			if (!Files.exists(file)) {
-				Files.writeString(file, "{\n  \"language\": \"es\"\n}\n", StandardCharsets.UTF_8);
+				Gson gson = new GsonBuilder().setPrettyPrinting().create();
+				Files.writeString(file, gson.toJson(KnockerConfig.defaultJson()) + "\n", StandardCharsets.UTF_8);
 			}
+			KnockerConfig.resetToDefaults();
 			String content = Files.readString(file, StandardCharsets.UTF_8);
 			JsonObject json = JsonParser.parseString(content).getAsJsonObject();
+			KnockerConfig.load(json, file);
 			String code = json.has("language") && json.get("language").isJsonPrimitive() ? json.get("language").getAsString() : "es";
 			ModLanguage language = ModLanguage.byCode(code);
 			if (language == null) {
@@ -46,8 +53,9 @@ public final class KnockerLang {
 			defaultLanguage = language;
 			ObsessedKnocker.LOGGER.info("The Obsessed Knocker language: {}", language.getCode());
 		} catch (Exception e) {
-			ObsessedKnocker.LOGGER.warn("Could not read {}; using default language 'es'", file, e);
+			ObsessedKnocker.LOGGER.warn("Could not read {}; using default language 'es' and default gameplay settings", file, e);
 			defaultLanguage = ModLanguage.ES;
+			KnockerConfig.resetToDefaults();
 		}
 	}
 

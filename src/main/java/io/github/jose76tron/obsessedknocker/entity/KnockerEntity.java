@@ -1,8 +1,10 @@
 package io.github.jose76tron.obsessedknocker.entity;
 
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
-import io.github.jose76tron.obsessedknocker.game.KnockerActions;
+import io.github.jose76tron.obsessedknocker.config.KnockerConfig;
 import io.github.jose76tron.obsessedknocker.game.KnockerManager;
+import io.github.jose76tron.obsessedknocker.game.KnockerVisitManager;
+import io.github.jose76tron.obsessedknocker.game.StalkManager;
 import io.github.jose76tron.obsessedknocker.i18n.KnockerLang;
 import io.github.jose76tron.obsessedknocker.i18n.ModLanguage;
 import io.github.jose76tron.obsessedknocker.i18n.Translations;
@@ -11,14 +13,12 @@ import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -30,27 +30,28 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Knocker. Server-side behaviour is a best-effort Java port of knocker.json, main.js and the
- * mcfunction files shipped with the Bedrock addon.
+ * The Knocker. Server-side behaviour is a stealthy horror stalker:
+ * it lurks at hidden anchors, freezes when observed, stares from afar and only
+ * rarely jumpscares. RUSH and GUARDIAN are kept from the original addon port.
  */
 public class KnockerEntity extends Monster {
 	public static final int VARIANT_DEFAULT = 0;
@@ -67,6 +68,30 @@ public class KnockerEntity extends Monster {
 	/** First appearance of natural Knockers: 2 in-game days (48000 ticks). */
 	public static final long FIRST_APPEARANCE_TICKS = 48000L;
 
+	// ---- stalker tunables (indexed by bond tier: 0 Stranger, 1 Watched, 2 Familiar, 3 Obsessed) ----
+	private static final double[] BAND_MIN = {20.0, 16.0, 12.0, 9.0};
+	private static final double[] BAND_MAX = {32.0, 26.0, 20.0, 15.0};
+	private static final double[] FLEE_DIST = {12.0, 11.0, 9.0, 7.0};
+	private static final int[] FREEZE_LIMIT_TICKS = {100, 90, 80, 70};
+	private static final int[] RELOCATE_COOLDOWN_TICKS = {420, 360, 300, 240};
+
+	private static final double FOCUS_RADIUS = 80.0;
+	private static final double OBSERVATION_RANGE = 48.0;
+	private static final double CLOSE_OBSERVATION_RANGE = 4.0;
+	private static final int ANCHOR_SAMPLES = 28;
+	private static final int ANCHOR_SEARCH_INTERVAL = 10;
+	private static final int MAX_STALK_TELEPORTS_PER_VISIT = 10;
+	private static final double FOCUS_DRIFT_LIMIT = 14.0;
+	private static final int RELOCATE_MIN_UNSEEN_TICKS = 40;
+	private static final double REENGAGE_MIN_DIST = 28.0;
+	private static final double REENGAGE_MAX_DIST = 42.0;
+	private static final double REENGAGE_CHANCE = 0.35;
+	private static final int JUMPSCARE_MIN_MODE_TICKS = 1200;
+	private static final double JUMPSCARE_DISTANCE = 2.4;
+	private static final int JUMPSCARE_LINGER_TICKS = 20;
+	private static final double JUMPSCARE_CHANCE = 0.05;
+	private static final double VANISH_WHISTLE_RANGE = 16.0;
+
 	private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_ANIM = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_ANIM_TICKS = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
@@ -79,18 +104,31 @@ public class KnockerEntity extends Monster {
 	private int threatCooldown;
 	private int busyTicks;
 	private int sleepTicks;
-	private int stage;
-	private int stageTicks;
 	private int guardianTicks;
 	private int farTicks;
-	private int playActionsLeft;
 	private int cachedTier;
 	private BlockPos taskPos;
 	private final List<ItemStack> carriedLoot = new ArrayList<>();
 	private long lastRepositionTick = -10000L;
 	private boolean freshNaturalSpawn;
 	private boolean dropLootOnDeath = true;
-	private int creepTicks;
+	private int visitTicksRemaining = -1;
+
+	// stalker runtime state (not persisted; reset on mode changes / reloads)
+	private BlockPos lurkAnchor;
+	private Vec3 anchorFocusPos;
+	private long lastRelocateTick = -100000L;
+	private int stalkTeleportsThisVisit;
+	private int anchorSearchCooldown;
+	private ServerPlayer focusPlayer;
+	private ServerPlayer watcher;
+	private double closestObservedDist = Double.MAX_VALUE;
+	private int watchedTicks;
+	private int unseenTicks;
+	private int spookedCount;
+	private int expelCooldown;
+	private boolean jumpscareDoneThisVisit;
+	private int jumpscareLingerTicks;
 
 	public KnockerEntity(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
@@ -125,8 +163,6 @@ public class KnockerEntity extends Monster {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new KnockerGoals.KnockerMeleeGoal(this));
 		this.goalSelector.addGoal(2, new KnockerGoals.KnockerOpenDoorGoal(this));
-		this.goalSelector.addGoal(5, new KnockerGoals.KnockerStrollGoal(this, 1.0));
-		this.goalSelector.addGoal(9, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Player.class, 75.0F, 0.006F));
 		this.targetSelector.addGoal(1, new KnockerGoals.KnockerProtectTargetGoal(this));
 	}
 
@@ -228,6 +264,15 @@ public class KnockerEntity extends Monster {
 		return cachedTier;
 	}
 
+	/** Remaining ticks of the current natural visit (-1 when not set / bypass). */
+	public int getVisitTicksRemaining() {
+		return this.visitTicksRemaining;
+	}
+
+	public void setVisitTicksRemaining(int ticks) {
+		this.visitTicksRemaining = ticks;
+	}
+
 	public boolean isSleepingDuringDay() {
 		return mode == KnockerMode.SLEEP;
 	}
@@ -237,26 +282,23 @@ public class KnockerEntity extends Monster {
 	}
 
 	public boolean isProtectingPlayer() {
-		return mode == KnockerMode.GUARDIAN || (mode == KnockerMode.STALK && cachedTier >= 3);
+		return mode == KnockerMode.GUARDIAN;
 	}
 
 	public boolean canFight() {
-		if (isFrozen() || mode == KnockerMode.SLEEP) {
+		if (isFrozen()) {
 			return false;
 		}
-		if (mode == KnockerMode.RUSH || mode == KnockerMode.GUARDIAN) {
-			return true;
-		}
-		return mode == KnockerMode.STALK && cachedTier >= 3 && getTarget() instanceof Enemy;
+		return mode == KnockerMode.RUSH || mode == KnockerMode.GUARDIAN;
 	}
 
 	public boolean canOpenDoorsNow() {
-		return mode == KnockerMode.RUSH || mode == KnockerMode.GUARDIAN || mode == KnockerMode.THIEF || mode == KnockerMode.PLAY
-				|| (mode == KnockerMode.STALK && cachedTier >= 2);
+		return mode == KnockerMode.RUSH || mode == KnockerMode.GUARDIAN;
 	}
 
+	/** The Knocker no longer wanders around; kept for API compatibility. */
 	public boolean canWander() {
-		return mode == KnockerMode.STALK && !isFrozen() && getTarget() == null && busyTicks <= 0;
+		return false;
 	}
 
 	public boolean isPacifist(ServerPlayer player) {
@@ -275,6 +317,7 @@ public class KnockerEntity extends Monster {
 		super.addAdditionalSaveData(output);
 		output.putString("KnockerMode", mode.name());
 		output.putInt("KnockerVariant", getVariant());
+		output.putInt("KnockerVisitTicks", this.visitTicksRemaining);
 	}
 
 	@Override
@@ -288,7 +331,9 @@ public class KnockerEntity extends Monster {
 			}
 		});
 		this.setVariant(input.getIntOr("KnockerVariant", VARIANT_DEFAULT));
-		if (this.mode == KnockerMode.SLEEP) {
+		this.visitTicksRemaining = input.getIntOr("KnockerVisitTicks", -1);
+		// legacy PLAY / THIEF modes are obsolete, daytime sleep is re-evaluated on tick
+		if (this.mode == KnockerMode.SLEEP || this.mode == KnockerMode.PLAY || this.mode == KnockerMode.THIEF) {
 			this.mode = KnockerMode.STALK;
 		}
 	}
@@ -302,10 +347,9 @@ public class KnockerEntity extends Monster {
 		this.setPersistenceRequired();
 		this.setCanPickUpLoot(true);
 		switch (reason) {
-			case NATURAL, PATROL -> this.freshNaturalSpawn = true;
-			case CHUNK_GENERATION, STRUCTURE, SPAWNER, TRIAL_SPAWNER, JOCKEY, REINFORCEMENT, BREEDING, LOAD, DIMENSION_TRAVEL, TRIGGERED -> {
-				// Existing/loaded entities stay as they are; structure or spawner Knockers count as natural ones.
-				this.freshNaturalSpawn = reason == EntitySpawnReason.STRUCTURE || reason == EntitySpawnReason.SPAWNER;
+			case NATURAL -> this.freshNaturalSpawn = true;
+			case LOAD, DIMENSION_TRAVEL -> {
+				// loaded / travelling Knockers keep their saved state and tags untouched
 			}
 			default -> this.addTag("bypass");
 		}
@@ -373,14 +417,10 @@ public class KnockerEntity extends Monster {
 		}
 	}
 
+	/** Ambient breathing was moved to AmbientManager; the entity itself stays silent. */
 	@Override
 	protected SoundEvent getAmbientSound() {
-		return ModSounds.KNOCKER_BREATH;
-	}
-
-	@Override
-	public int getAmbientSoundInterval() {
-		return 560;
+		return null;
 	}
 
 	@Override
@@ -458,10 +498,19 @@ public class KnockerEntity extends Monster {
 	public void enterMode(KnockerMode newMode) {
 		this.mode = newMode;
 		this.modeTicks = 0;
-		this.stage = 0;
-		this.stageTicks = 0;
 		this.farTicks = 0;
 		this.getNavigation().stop();
+		// reset lurking state: STALK picks a fresh hidden anchor
+		this.lurkAnchor = null;
+		this.anchorFocusPos = null;
+		this.anchorSearchCooldown = 0;
+		this.watchedTicks = 0;
+		this.unseenTicks = 0;
+		this.jumpscareLingerTicks = 0;
+		this.expelCooldown = 0;
+		this.watcher = null;
+		this.closestObservedDist = Double.MAX_VALUE;
+		this.setFrozen(false);
 		if (newMode == KnockerMode.STALK || newMode == KnockerMode.PLAY || newMode == KnockerMode.THIEF || newMode == KnockerMode.SLEEP) {
 			this.setTarget(null);
 		}
@@ -536,7 +585,10 @@ public class KnockerEntity extends Monster {
 		double z = player.getZ() + backZ * dist + backX * spread * dist;
 		if (this.level() instanceof ServerLevel level) {
 			Vec3 spot = KnockerUtil.findSafeSpot(level, x, player.getY(), z);
-			KnockerUtil.teleportAndFace(this, spot.x, spot.y, spot.z, player.getEyePosition());
+			if (KnockerUtil.teleportAndFace(this, spot.x, spot.y, spot.z, player.getEyePosition())) {
+				this.setDeltaMovement(Vec3.ZERO);
+				this.resetFallDistance();
+			}
 		}
 	}
 
@@ -570,7 +622,11 @@ public class KnockerEntity extends Monster {
 				discardSilently();
 				return;
 			}
-			KnockerUtil.playSound(level, getX(), getY(), getZ(), ModSounds.KNOCKER_SPAWN, SoundSource.HOSTILE, 1.0F, 1.0F, 64.0);
+			// natural spawn is silent: no KNOCKER_SPAWN sound
+		}
+
+		if (KnockerVisitManager.tickVisit(this, level)) {
+			return;
 		}
 
 		if (busyTicks > 0) {
@@ -586,14 +642,20 @@ public class KnockerEntity extends Monster {
 			threatCooldown--;
 		}
 
-		// cache nearest player's bond tier (used by goals and "Obsessed" protection)
+		// legacy PLAY / THIEF modes are no longer used
+		if (mode == KnockerMode.PLAY || mode == KnockerMode.THIEF) {
+			enterMode(KnockerMode.STALK);
+		}
+
+		// cache nearest player's bond tier (used by goals)
 		if (modeTicks % 10 == 0 || mode == KnockerMode.STALK) {
 			ServerPlayer nearest = getNearestPlayer(48.0);
 			cachedTier = nearest != null ? BondManager.getTier(nearest) : 0;
 		}
 
-		// daytime: vanish until night
-		if (KnockerUtil.isDaytime(level) && mode != KnockerMode.SLEEP && mode != KnockerMode.RUSH && mode != KnockerMode.GUARDIAN) {
+		// daytime: bypass Knockers vanish until night (natural visits end in tickVisit at dawn)
+		if (KnockerUtil.isDaytime(level) && mode != KnockerMode.SLEEP && mode != KnockerMode.RUSH && mode != KnockerMode.GUARDIAN
+				&& !KnockerVisitManager.isNaturalVisit(this)) {
 			enterMode(KnockerMode.SLEEP);
 		}
 
@@ -601,301 +663,446 @@ public class KnockerEntity extends Monster {
 		switch (mode) {
 			case SLEEP -> tickSleep(level);
 			case STALK -> tickStalk(level);
-			case PLAY -> tickPlay(level);
-			case THIEF -> tickThief(level);
+			case PLAY, THIEF -> enterMode(KnockerMode.STALK);
 			case RUSH -> tickRush(level);
 			case GUARDIAN -> tickGuardian(level);
 		}
 	}
 
-	private void discardSilently() {
+	/** Removes the Knocker without loot or death effects (silent despawn / visit end). */
+	public void discardSilently() {
 		this.dropLootOnDeath = false;
 		this.discard();
 	}
 
 	private void tickSleep(ServerLevel level) {
 		if (!KnockerUtil.isDaytime(level)) {
-			// night came back before the 300 ticks ran out: wake up
+			// night came back before the timer ran out: wake up
 			setInvisible(false);
 			setSilent(false);
 			enterMode(KnockerMode.STALK);
 			return;
 		}
 		sleepTicks++;
-		if (taskPos != null && !(level.getBlockState(taskPos).getBlock() instanceof BedBlock)) {
-			taskPos = null;
-		}
-		if (taskPos == null && sleepTicks <= 120 && sleepTicks % 20 == 0) {
-			taskPos = KnockerActions.findNearestBed(level, blockPosition(), 24, 8);
-		}
-		if (taskPos != null) {
-			double d2 = distanceToSqr(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5);
-			if (d2 > 3.0 && sleepTicks % 20 == 0) {
-				getNavigation().moveTo(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5, 2.2);
-			} else if (d2 <= 3.0) {
-				getNavigation().stop();
-			}
-		}
 		if (sleepTicks >= 300) {
-			// event "despawn": the Knocker is gone for the day
+			// bypass Knocker is gone for the day
 			discardSilently();
 		}
 	}
 
+	// ------------------------------------------------------------------ stalker AI
+
+	private static int clampTier(int tier) {
+		return Math.max(0, Math.min(3, tier));
+	}
+
+	private static double bandMin(int tier) {
+		return BAND_MIN[clampTier(tier)];
+	}
+
+	private static double bandMax(int tier) {
+		return BAND_MAX[clampTier(tier)];
+	}
+
+	private static double fleeDistance(int tier) {
+		return FLEE_DIST[clampTier(tier)];
+	}
+
+	private static int freezeLimitTicks(int tier) {
+		return FREEZE_LIMIT_TICKS[clampTier(tier)];
+	}
+
+	private static int relocateCooldownTicks(int tier) {
+		return RELOCATE_COOLDOWN_TICKS[clampTier(tier)];
+	}
+
+	private ServerPlayer findFocusPlayer(ServerLevel level, double radius) {
+		ServerPlayer best = null;
+		double bestDist = radius * radius;
+		for (ServerPlayer player : level.players()) {
+			if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+				continue;
+			}
+			double dist = player.distanceToSqr(this);
+			if (dist <= bestDist) {
+				bestDist = dist;
+				best = player;
+			}
+		}
+		return best;
+	}
+
+	/** Players that count as "alone in the dimension" for the rare jumpscare. */
+	private static int countActivePlayers(ServerLevel level) {
+		int count = 0;
+		for (ServerPlayer player : level.players()) {
+			if (player.isAlive() && !player.isSpectator()) {
+				count++;
+			}
+		}
+		return count;
+	}
+
 	private void tickStalk(ServerLevel level) {
-		if (isFrozen()) {
-			getNavigation().stop();
-			Vec3 delta = getDeltaMovement();
-			setDeltaMovement(0.0, delta.y, 0.0);
-			return;
+		if (this.expelCooldown > 0) {
+			this.expelCooldown--;
 		}
-		// let the melee goal handle Obsessed protection fights
-		if (getTarget() != null && getTarget().isAlive() && mode == KnockerMode.STALK && cachedTier >= 3 && getTarget() instanceof Enemy) {
-			return;
-		}
-		ServerPlayer nearest = getNearestPlayer(48.0);
-		if (nearest == null) {
-			// nobody nearby: occasionally break an unattended window (the "window roll 6" of the leave event)
-			if (busyTicks <= 0 && actionCooldown <= 0 && this.random.nextInt(70) == 0) {
-				BlockPos glass = KnockerActions.findNearbyGlass(level, blockPosition(), 4);
-				if (glass != null) {
-					KnockerActions.knockWindow(this, level, glass, null);
-				}
-			}
-			return;
-		}
-		double dist = distanceTo(nearest);
-		int tier = BondManager.getTier(nearest);
-
-		// gifts for Familiar / Obsessed
-		if (tier >= 2 && giftCooldown <= 0 && dist <= 14.0 && busyTicks <= 0 && actionCooldown <= 0 && this.random.nextInt(140) == 0) {
-			KnockerActions.tryGiveGift(this, level, nearest);
-			giftCooldown = 2200 + this.random.nextInt(900);
-		}
-
-		// provocation: Watched / Familiar Knockers lash out when the player lets them get too close
-		if ((tier == 1 || tier == 2) && busyTicks <= 0 && modeTicks > 30 && !isPacifist(nearest) && !nearest.isCreative() && !nearest.isSpectator()) {
-			double chance = dist <= 2.0 ? 0.046 : dist <= 3.0 ? 0.012 : dist <= 4.0 ? 0.004 : 0.0;
-			if (chance > 0.0 && this.random.nextDouble() < chance) {
-				startRush(nearest, true);
-				return;
-			}
-		}
-
-		if (busyTicks > 0) {
+		// Jump scare aftermath: stay frozen, stare at the victim, then leave.
+		if (this.jumpscareLingerTicks > 0) {
+			tickJumpscareLinger(level);
 			return;
 		}
 
-		if (actionCooldown <= 0) {
-			BlockPos glass = KnockerActions.findNearbyGlass(level, blockPosition(), 4);
-			BlockPos door = KnockerActions.findNearbyDoor(level, blockPosition(), 4);
-			if (glass != null) {
-				KnockerActions.knockWindow(this, level, glass, nearest);
-				return;
-			}
-			if (door != null && nearest.distanceToSqr(this) < 20.0 * 20.0) {
-				KnockerActions.knockDoor(this, level, door, nearest);
-				return;
-			}
-			if (this.random.nextInt(50) == 0) {
-				// Thief: only at Stranger / Watched while nobody is nearby (window roll 6 & psy roll 1..62)
-				if (tier <= 1 && dist > 40.0 && !hasPlayerWithin(level, 48.0)) {
-					BlockPos chest = KnockerActions.findChest(this, level, 24);
-					if (chest != null) {
-						taskPos = chest;
-						enterMode(KnockerMode.THIEF);
-						return;
-					}
-				}
-				if (this.random.nextBoolean()) {
-					BlockPos play = KnockerActions.findPlayTarget(this, level, 10);
-					if (play != null) {
-						taskPos = play;
-						playActionsLeft = 1 + this.random.nextInt(3);
-						enterMode(KnockerMode.PLAY);
-						return;
-					}
-				}
-			}
-		}
-
-		// stalking movement: keep the distance range of the current bond tier
-		if (modeTicks % 10 == 0 || getNavigation().isDone()) {
-			double desiredMin;
-			double desiredMax;
-			double speed;
-			switch (tier) {
-				case 0 -> {
-					desiredMin = 20.0;
-					desiredMax = 32.0;
-					speed = 0.75;
-				}
-				case 1 -> {
-					desiredMin = 12.0;
-					desiredMax = 20.0;
-					speed = 0.9;
-				}
-				case 2 -> {
-					desiredMin = 6.0;
-					desiredMax = 12.0;
-					speed = 1.0;
-				}
-				default -> {
-					desiredMin = 3.0;
-					desiredMax = 7.0;
-					speed = 1.1;
-				}
-			}
-			if (dist > desiredMax) {
-				getNavigation().moveTo(nearest, speed);
-			} else if (dist < desiredMin) {
-				Vec3 away = position().subtract(nearest.position());
-				if (away.lengthSqr() > 1.0E-4) {
-					away = away.normalize().scale(6.0);
-					getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, speed);
-				}
-			} else if (this.random.nextInt(4) == 0) {
-				getNavigation().moveTo(nearest, speed * 0.8);
-			}
-		}
-	}
-
-	private boolean hasPlayerWithin(ServerLevel level, double radius) {
-		for (ServerPlayer p : level.players()) {
-			if (!p.isSpectator() && p.distanceToSqr(this) <= radius * radius) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private void tickPlay(ServerLevel level) {
-		if (busyTicks > 0) {
+		ServerPlayer focus = findFocusPlayer(level, FOCUS_RADIUS);
+		this.focusPlayer = focus;
+		if (focus == null) {
+			// nobody to stalk: wait (natural visits end by time budget or dawn)
+			this.watcher = null;
+			this.closestObservedDist = Double.MAX_VALUE;
+			this.watchedTicks = 0;
+			this.setFrozen(false);
 			return;
 		}
-		if (taskPos == null || !KnockerActions.isPlayable(level.getBlockState(taskPos))) {
-			enterMode(KnockerMode.STALK);
-			actionCooldown = 80;
+
+		int tier = clampTier(BondManager.getTier(focus));
+		this.cachedTier = tier;
+		double fleeDist = fleeDistance(tier);
+
+		// Observation scan: only survival/adventure players count (no creative, no spectators).
+		ServerPlayer nearestWatcher = null;
+		double nearestWatcherDist = Double.MAX_VALUE;
+		boolean someoneTooClose = false;
+		for (ServerPlayer player : level.players()) {
+			if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+				continue;
+			}
+			double dist = Math.sqrt(player.distanceToSqr(this));
+			if (dist <= fleeDist) {
+				someoneTooClose = true;
+			}
+			boolean isWatcher = false;
+			if (dist <= OBSERVATION_RANGE && isLookingAtMe(player)) {
+				isWatcher = true;
+			} else if (dist <= CLOSE_OBSERVATION_RANGE && player.hasLineOfSight(this)) {
+				isWatcher = true;
+			}
+			if (isWatcher && dist < nearestWatcherDist) {
+				nearestWatcherDist = dist;
+				nearestWatcher = player;
+			}
+		}
+		this.watcher = nearestWatcher;
+		this.closestObservedDist = nearestWatcher != null ? nearestWatcherDist : Double.MAX_VALUE;
+
+		if (nearestWatcher != null) {
+			// Observed: freeze in place and stare straight back at the watcher.
+			this.setFrozen(true);
+			this.getNavigation().stop();
+			Vec3 delta = this.getDeltaMovement();
+			this.setDeltaMovement(0.0, delta.y, 0.0);
+			KnockerUtil.face(this, nearestWatcher.getEyePosition());
+			this.watchedTicks++;
+			this.unseenTicks = 0;
+			if (someoneTooClose) {
+				if (this.expelCooldown <= 0) {
+					expel(level, nearestWatcher, true);
+				}
+				return;
+			}
+			if (this.watchedTicks >= freezeLimitTicks(tier) && this.expelCooldown <= 0) {
+				expel(level, nearestWatcher, false);
+			}
 			return;
 		}
-		double d2 = distanceToSqr(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5);
-		if (d2 <= 6.25 || modeTicks > 260) {
-			if (d2 > 36.0) {
-				// too far away to interact
-				enterMode(KnockerMode.STALK);
-				return;
-			}
-			KnockerUtil.face(this, KnockerActions.center(taskPos));
-			ServerPlayer nearest = getNearestPlayer(48.0);
-			playAnim(ANIM_CHEST);
-			boolean performed = KnockerActions.performPlayAction(this, level, taskPos, nearest);
-			busyTicks = 78;
-			if (performed && nearest != null) {
-				BondManager.addBond(nearest, 1);
-			}
-			playActionsLeft--;
-			actionCooldown = 40;
-			if (playActionsLeft <= 0 || !performed) {
-				enterMode(KnockerMode.STALK);
-				actionCooldown = 140;
-				busyTicks = 60;
-			} else {
-				BlockPos next = KnockerActions.findPlayTarget(this, level, 12);
-				if (next == null || next.equals(taskPos)) {
-					enterMode(KnockerMode.STALK);
-					busyTicks = 60;
-				} else {
-					taskPos = next;
-				}
-			}
-		} else if (modeTicks % 20 == 0) {
-			getNavigation().moveTo(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5, 1.1);
-		}
-	}
 
-	private void tickThief(ServerLevel level) {
-		if (stage == 0) {
-			if (taskPos == null || !(level.getBlockEntity(taskPos) instanceof net.minecraft.world.Container)) {
-				enterMode(KnockerMode.STALK);
-				actionCooldown = 100;
-				return;
-			}
-			double d2 = distanceToSqr(taskPos.getX() + 0.5, taskPos.getY() + 0.5, taskPos.getZ() + 0.5);
-			if (d2 <= 10.0 || modeTicks > 300) {
-				KnockerUtil.face(this, KnockerActions.center(taskPos));
-				playAnim(ANIM_CHEST);
-				KnockerUtil.playSound(level, this, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 1.0F, 1.0F, 25.0);
-				stage = 1;
-				stageTicks = 0;
-			} else if (modeTicks % 20 == 0) {
-				getNavigation().moveTo(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5, 1.1);
-			}
-		} else if (stage == 1) {
-			stageTicks++;
-			if (stageTicks >= 40) {
-				List<ItemStack> stolen = KnockerActions.stealFromChest(this, level, taskPos);
-				carriedLoot.addAll(stolen);
-				KnockerUtil.playSound(level, this, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 1.0F, 1.0F, 25.0);
-				ServerPlayer nearest = getNearestPlayer(64.0);
-				KnockerActions.thiefChatter(this, nearest, !stolen.isEmpty(), false);
-				busyTicks = 50;
-				stage = 2;
-				stageTicks = 0;
-			}
-		} else if (stage == 2) {
-			stageTicks++;
-			if (stageTicks < 50) {
-				return;
-			}
-			if (carriedLoot.isEmpty()) {
-				enterMode(KnockerMode.STALK);
-				actionCooldown = 200;
-				return;
-			}
-			// pick a hiding spot 18-30 blocks away from the nearest player
-			BlockPos deposit = null;
-			ServerPlayer nearest = getNearestPlayer(64.0);
-			if (nearest != null) {
-				double angle = this.random.nextDouble() * Math.PI * 2.0;
-				double dist = 18.0 + this.random.nextDouble() * 12.0;
-				int x = Mth.floor(nearest.getX() + Math.cos(angle) * dist);
-				int z = Mth.floor(nearest.getZ() + Math.sin(angle) * dist);
-				Vec3 spot = KnockerUtil.findSurfaceSpot(level, x, z);
-				if (spot != null) {
-					deposit = BlockPos.containing(spot.x, spot.y, spot.z);
-				}
-			}
-			if (deposit == null) {
-				Vec3 spot = KnockerUtil.findSafeSpot(level, getX(), getY(), getZ());
-				deposit = BlockPos.containing(spot.x, spot.y, spot.z);
-			}
-			taskPos = deposit;
-			stage = 3;
-			stageTicks = 0;
+		// Unseen: resume lurking.
+		this.setFrozen(false);
+		this.watchedTicks = 0;
+		this.unseenTicks++;
+
+		long now = KnockerUtil.absoluteTime(level);
+
+		// Ultra-rare jumpscare: Familiar/Obsessed, alone in the dimension, after 60 s of visit.
+		if (tier >= 2
+				&& !this.jumpscareDoneThisVisit
+				&& this.modeTicks > JUMPSCARE_MIN_MODE_TICKS
+				&& this.modeTicks % 20 == 0
+				&& !this.isPacifist(focus)
+				&& KnockerConfig.jumpscareEnabled()
+				&& countActivePlayers(level) == 1
+				&& StalkManager.canJumpscare(focus, now)
+				&& this.random.nextDouble() < JUMPSCARE_CHANCE) {
+			triggerJumpscare(level, focus, tier, now);
+			return;
+		}
+
+		// Watch the victim from afar with a smooth head turn (no snap unless observed).
+		if (this.modeTicks % 10 == 0) {
+			this.getLookControl().setLookAt(focus.getX(), focus.getEyeY(), focus.getZ(), 30.0F, 30.0F);
+		}
+
+		if (this.anchorSearchCooldown > 0) {
+			this.anchorSearchCooldown--;
+		}
+		if (this.stalkTeleportsThisVisit >= MAX_STALK_TELEPORTS_PER_VISIT) {
+			return;
+		}
+
+		boolean needAnchor;
+		if (this.lurkAnchor == null) {
+			needAnchor = true;
 		} else {
-			stageTicks++;
-			double d2 = distanceToSqr(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5);
-			if (d2 <= 4.0 || stageTicks > 300) {
-				boolean placed = KnockerActions.placeStolenChest(this, level, taskPos);
-				ServerPlayer nearest = getNearestPlayer(64.0);
-				KnockerActions.thiefChatter(this, nearest, placed, true);
-				enterMode(KnockerMode.STALK);
-				actionCooldown = 200;
-				busyTicks = 40;
-			} else if (stageTicks % 20 == 0) {
-				getNavigation().moveTo(taskPos.getX() + 0.5, taskPos.getY(), taskPos.getZ() + 0.5, 1.15);
+			Vec3 anchorCenter = new Vec3(this.lurkAnchor.getX() + 0.5, this.lurkAnchor.getY(), this.lurkAnchor.getZ() + 0.5);
+			boolean offAnchor = this.position().distanceToSqr(anchorCenter) > 36.0;
+			boolean focusMovedAway = this.anchorFocusPos == null
+					|| focus.position().distanceToSqr(this.anchorFocusPos) > FOCUS_DRIFT_LIMIT * FOCUS_DRIFT_LIMIT;
+			boolean cooldownElapsed = (now - this.lastRelocateTick) >= relocateCooldownTicks(tier)
+					&& this.unseenTicks > RELOCATE_MIN_UNSEEN_TICKS;
+			needAnchor = offAnchor || focusMovedAway || cooldownElapsed;
+		}
+		if (needAnchor && this.anchorSearchCooldown <= 0) {
+			this.anchorSearchCooldown = ANCHOR_SEARCH_INTERVAL;
+			BlockPos anchor = findHiddenAnchor(level, focus, bandMin(tier), bandMax(tier));
+			if (anchor != null && silentTeleportToAnchor(level, anchor, focus)) {
+				this.lurkAnchor = anchor;
+				this.anchorFocusPos = focus.position();
+				this.lastRelocateTick = now;
+				this.stalkTeleportsThisVisit++;
 			}
 		}
-		if (modeTicks > 900) {
-			enterMode(KnockerMode.STALK);
-			actionCooldown = 100;
+	}
+
+	private void triggerJumpscare(ServerLevel level, ServerPlayer focus, int tier, long now) {
+		Vec3 view = focus.getViewVector(1.0F);
+		double flat = Math.sqrt(view.x * view.x + view.z * view.z);
+		if (flat < 1.0E-4) {
+			flat = 1.0;
+		}
+		double dirX = view.x / flat;
+		double dirZ = view.z / flat;
+		Vec3 spot = KnockerUtil.findSafeSpot(level, focus.getX() + dirX * JUMPSCARE_DISTANCE, focus.getY(),
+				focus.getZ() + dirZ * JUMPSCARE_DISTANCE);
+		KnockerUtil.teleportAndFace(this, spot.x, spot.y, spot.z, focus.getEyePosition());
+		this.setDeltaMovement(Vec3.ZERO);
+		this.resetFallDistance();
+		KnockerUtil.playSound(level, this, ModSounds.KNOCKER_SCARE, SoundSource.HOSTILE, 1.0F, 1.0F, 12.0);
+		BondManager.say(focus, Translations.pick(KnockerLang.of(focus), "lines.jumpscare"), tier);
+		StalkManager.markJumpscare(focus, now);
+		this.jumpscareDoneThisVisit = true;
+		this.jumpscareLingerTicks = JUMPSCARE_LINGER_TICKS;
+		this.setFrozen(true);
+		this.getNavigation().stop();
+		KnockerUtil.face(this, focus.getEyePosition());
+		this.watchedTicks = 0;
+		this.unseenTicks = 0;
+		this.lurkAnchor = null;
+		this.anchorFocusPos = null;
+	}
+
+	private void tickJumpscareLinger(ServerLevel level) {
+		this.jumpscareLingerTicks--;
+		this.setFrozen(true);
+		this.getNavigation().stop();
+		Vec3 delta = this.getDeltaMovement();
+		this.setDeltaMovement(0.0, delta.y, 0.0);
+		ServerPlayer target = this.focusPlayer;
+		if (target == null || !target.isAlive() || target.level() != level) {
+			target = findFocusPlayer(level, FOCUS_RADIUS);
+			this.focusPlayer = target;
+		}
+		if (target != null) {
+			KnockerUtil.face(this, target.getEyePosition());
+		}
+		if (this.jumpscareLingerTicks > 0) {
+			return;
+		}
+		if (KnockerVisitManager.isNaturalVisit(this)) {
+			KnockerVisitManager.onVisitEnded(this, KnockerVisitManager.VisitEndReason.AI_FINISHED);
+			return;
+		}
+		// Bypass (menu) Knockers: turn invisible and reappear far behind the player.
+		this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, false, false));
+		if (target != null) {
+			repositionBehind(target, 24.0);
+		}
+		this.setFrozen(false);
+		this.lurkAnchor = null;
+		this.anchorFocusPos = null;
+		this.watchedTicks = 0;
+		this.unseenTicks = 0;
+		this.anchorSearchCooldown = ANCHOR_SEARCH_INTERVAL;
+		this.lastRelocateTick = KnockerUtil.absoluteTime(level);
+	}
+
+	/**
+	 * Called when a player watches the Knocker for too long (byApproach = false) or walks
+	 * too close while watching it (byApproach = true).
+	 */
+	private void expel(ServerLevel level, ServerPlayer watcher, boolean byApproach) {
+		this.spookedCount++;
+		this.expelCooldown = 10;
+		boolean nearWatcher = watcher != null && this.distanceTo(watcher) <= VANISH_WHISTLE_RANGE;
+		ServerPlayer center = this.focusPlayer != null && this.focusPlayer.isAlive() && this.focusPlayer.level() == level
+				? this.focusPlayer : watcher;
+
+		if (KnockerVisitManager.isNaturalVisit(this)) {
+			int tier = center != null ? clampTier(BondManager.getTier(center)) : 0;
+			if (!byApproach && tier >= 2 && this.spookedCount == 1 && this.random.nextDouble() < REENGAGE_CHANCE) {
+				// One-time re-engagement: blink silently to a far hidden spot instead of ending the visit.
+				BlockPos far = center != null ? findHiddenAnchor(level, center, REENGAGE_MIN_DIST, REENGAGE_MAX_DIST) : null;
+				if (far != null && silentTeleportToAnchor(level, far, center)) {
+					this.lurkAnchor = far;
+					this.anchorFocusPos = center.position();
+					this.lastRelocateTick = KnockerUtil.absoluteTime(level);
+					this.watchedTicks = 0;
+					this.unseenTicks = 0;
+					this.anchorSearchCooldown = ANCHOR_SEARCH_INTERVAL;
+					this.setFrozen(false);
+					this.watcher = null;
+					return;
+				}
+			}
+			// Silent disappearance: the natural visit ends here.
+			playVanishWhistle(level, nearWatcher);
+			KnockerVisitManager.onScaredAway(this);
+			return;
+		}
+
+		// Bypass Knockers do not end their visit: blink to a far hidden spot if one exists, else stay put.
+		if (center == null) {
+			return;
+		}
+		BlockPos far = findHiddenAnchor(level, center, REENGAGE_MIN_DIST, REENGAGE_MAX_DIST);
+		if (far != null) {
+			playVanishWhistle(level, nearWatcher);
+			if (silentTeleportToAnchor(level, far, center)) {
+				this.lurkAnchor = far;
+				this.anchorFocusPos = center.position();
+				this.lastRelocateTick = KnockerUtil.absoluteTime(level);
+				this.watchedTicks = 0;
+				this.unseenTicks = 0;
+				this.anchorSearchCooldown = ANCHOR_SEARCH_INTERVAL;
+				this.setFrozen(false);
+				this.watcher = null;
+			}
 		}
 	}
+
+	private void playVanishWhistle(ServerLevel level, boolean nearWatcher) {
+		if (nearWatcher) {
+			KnockerUtil.playSound(level, this, ModSounds.KNOCKER_WHISTLE, SoundSource.AMBIENT, 0.2F, 1.4F, 6.0);
+		}
+	}
+
+	/**
+	 * Silent (no sound, no particles) teleport to a lurk anchor, arriving while facing the focus.
+	 */
+	private boolean silentTeleportToAnchor(ServerLevel level, BlockPos anchor, ServerPlayer focus) {
+		double x = anchor.getX() + 0.5;
+		double y = anchor.getY();
+		double z = anchor.getZ() + 0.5;
+		Vec3 lookAt = focus != null ? focus.getEyePosition() : new Vec3(x, y + this.getEyeHeight(), z + 1.0);
+		this.getNavigation().stop();
+		boolean ok = KnockerUtil.teleportAndFace(this, x, y, z, lookAt);
+		if (ok) {
+			this.setDeltaMovement(Vec3.ZERO);
+			this.resetFallDistance();
+		}
+		return ok;
+	}
+
+	/**
+	 * Samples hidden destinations in the distance band around the focus player.
+	 * A valid destination must be hidden from every survival player (no clear line of sight),
+	 * behind or beside the focus view, on free ground and within player Y +- 10.
+	 * Returns null when no candidate satisfies the rules.
+	 */
+	private BlockPos findHiddenAnchor(ServerLevel level, ServerPlayer focus, double minDist, double maxDist) {
+		if (focus == null || focus.level() != level) {
+			return null;
+		}
+		Vec3 view = focus.getViewVector(1.0F);
+		double viewLength = Math.sqrt(view.x * view.x + view.z * view.z);
+		double viewX = viewLength > 1.0E-4 ? view.x / viewLength : 0.0;
+		double viewZ = viewLength > 1.0E-4 ? view.z / viewLength : 1.0;
+		double focusY = focus.getY();
+
+		BlockPos best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (int i = 0; i < ANCHOR_SAMPLES; i++) {
+			double angle = this.random.nextDouble() * Math.PI * 2.0;
+			double dist = minDist + this.random.nextDouble() * Math.max(0.0, maxDist - minDist);
+			int x = Mth.floor(focus.getX() + Math.cos(angle) * dist);
+			int z = Mth.floor(focus.getZ() + Math.sin(angle) * dist);
+			if (!level.isLoaded(new BlockPos(x, focus.getBlockY(), z))) {
+				continue;
+			}
+
+			Vec3 spot = KnockerUtil.findSurfaceSpot(level, x, z);
+			if (spot == null || Math.abs(spot.y - focusY) > 10.0) {
+				int targetY = Mth.floor(focusY) + this.random.nextInt(21) - 10;
+				spot = KnockerUtil.findSafeSpot(level, x + 0.5, targetY, z + 0.5);
+			}
+			if (spot == null || Math.abs(spot.y - focusY) > 10.5) {
+				continue;
+			}
+			BlockPos feet = BlockPos.containing(spot.x, spot.y, spot.z);
+			if (!KnockerUtil.isFree(level, feet) || !level.getFluidState(feet).isEmpty()) {
+				continue;
+			}
+			BlockPos below = feet.below();
+			if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) {
+				continue;
+			}
+			double dx = spot.x - focus.getX();
+			double dz = spot.z - focus.getZ();
+			double horizontal = Math.sqrt(dx * dx + dz * dz);
+			if (horizontal < 1.0E-3 || horizontal < minDist - 1.5 || horizontal > maxDist + 1.5) {
+				continue;
+			}
+			double dot = (viewX * dx + viewZ * dz) / horizontal;
+			double dotLimit = horizontal < 16.0 ? -0.15 : 0.10;
+			if (dot >= dotLimit) {
+				continue;
+			}
+			if (!isHiddenFromAllPlayers(level, feet)) {
+				continue;
+			}
+			// Prefer spots well behind the player's view and in the dark.
+			int light = level.getMaxLocalRawBrightness(feet);
+			double score = -dot * 1.2 - light * 0.04 + (horizontal / Math.max(1.0, maxDist)) * 0.25 + this.random.nextDouble() * 0.15;
+			if (score > bestScore) {
+				bestScore = score;
+				best = feet;
+			}
+		}
+		return best;
+	}
+
+	private boolean isHiddenFromAllPlayers(ServerLevel level, BlockPos feet) {
+		Vec3 toEye = new Vec3(feet.getX() + 0.5, feet.getY() + this.getEyeHeight(), feet.getZ() + 0.5);
+		for (ServerPlayer player : level.players()) {
+			if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+				continue;
+			}
+			if (hasClearLineOfSight(level, player.getEyePosition(), toEye)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean hasClearLineOfSight(ServerLevel level, Vec3 fromEye, Vec3 toEye) {
+		BlockHitResult hit = level.clip(new ClipContext(fromEye, toEye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		return hit.getType() == HitResult.Type.MISS;
+	}
+
+	// ------------------------------------------------------------------ RUSH / GUARDIAN / legacy
 
 	private void tickRush(ServerLevel level) {
 		net.minecraft.world.entity.LivingEntity target = getTarget();
 		if (target == null || !target.isAlive() || target.level() != level
-				|| (target instanceof ServerPlayer p && (p.isCreative() || p.isSpectator() || p.isSpectator()))) {
+				|| (target instanceof ServerPlayer p && (p.isCreative() || p.isSpectator()))) {
 			net.minecraft.world.entity.LivingEntity next = KnockerManager.nearestAttackablePlayer(level, this, 24.0);
 			if (next == null) {
 				calmDown();
@@ -940,18 +1147,30 @@ public class KnockerEntity extends Monster {
 		}
 	}
 
-	// ------------------------------------------------------------------ client-side helpers for StalkManager
+	// ------------------------------------------------------------------ observation helpers
 
+	/**
+	 * True when the player is actually looking at the Knocker: within 48 blocks, alive,
+	 * not spectator/creative, no solid blocks in between and aimed at its bounding box.
+	 */
 	public boolean isLookingAtMe(ServerPlayer player) {
-		if (player.level() != this.level() || distanceToSqr(player) > 40.0 * 40.0) {
+		if (player == null || player.level() != this.level()) {
+			return false;
+		}
+		if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+			return false;
+		}
+		if (this.distanceToSqr(player) > OBSERVATION_RANGE * OBSERVATION_RANGE) {
+			return false;
+		}
+		if (!player.hasLineOfSight(this)) {
 			return false;
 		}
 		Vec3 eye = player.getEyePosition();
 		Vec3 view = player.getViewVector(1.0F);
-		Vec3 end = eye.add(view.scale(40.0));
-		net.minecraft.world.phys.EntityHitResult hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
-				player, eye, end, this.getBoundingBox().inflate(1.0), e -> e == this, 40.0);
-		return hit != null;
+		Vec3 end = eye.add(view.scale(OBSERVATION_RANGE));
+		// The crosshair ray has to pierce the Knocker's hitbox (with a small aim-assist margin).
+		return this.getBoundingBox().inflate(0.3).clip(eye, end).isPresent();
 	}
 
 	public Holder<net.minecraft.world.effect.MobEffect> dummyEffect() {

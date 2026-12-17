@@ -1,30 +1,19 @@
 package io.github.jose76tron.obsessedknocker.game;
 
-import io.github.jose76tron.obsessedknocker.bond.BondManager;
 import io.github.jose76tron.obsessedknocker.entity.KnockerEntity;
-import io.github.jose76tron.obsessedknocker.entity.KnockerMode;
 import io.github.jose76tron.obsessedknocker.registry.ModEntities;
-import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerScheduler;
-import io.github.jose76tron.obsessedknocker.util.KnockerUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 /**
- * Server side orchestration: tick scheduler, natural spawns and shared helpers.
+ * Server side orchestration: tick scheduler and shared helpers.
  */
 public final class KnockerManager {
 	private KnockerManager() {
@@ -40,8 +29,8 @@ public final class KnockerManager {
 		if (tick % 20 == 0) {
 			AmbientManager.tick(server);
 		}
-		if (tick % 100 == 0) {
-			tryNaturalSpawn(server);
+		if (tick % 20 == 0) {
+			KnockerVisitManager.tickPlanner(server);
 		}
 	}
 
@@ -63,7 +52,7 @@ public final class KnockerManager {
 
 	public static KnockerEntity findAnyKnocker(MinecraftServer server) {
 		for (ServerLevel level : server.getAllLevels()) {
-			List<KnockerEntity> found = new java.util.ArrayList<>(level.getEntities(ModEntities.KNOCKER, k -> k.isAlive() && !k.isRemoved()));
+			List<? extends KnockerEntity> found = level.getEntities(ModEntities.KNOCKER, k -> k.isAlive() && !k.isRemoved());
 			if (!found.isEmpty()) {
 				return found.get(0);
 			}
@@ -71,16 +60,30 @@ public final class KnockerManager {
 		return null;
 	}
 
+	/** True if a natural visit Knocker (tag ok_visit, not bypass) exists in any loaded level. */
+	public static boolean anyNaturalKnockerExists(MinecraftServer server) {
+		if (server == null) {
+			return false;
+		}
+		for (ServerLevel level : server.getAllLevels()) {
+			if (!level.getEntities(ModEntities.KNOCKER, KnockerVisitManager::isNaturalVisit).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** True if another natural (non-bypass) Knocker already exists in any loaded level. */
 	public static boolean otherNaturalKnockerExists(KnockerEntity self) {
+		if (self == null) {
+			return false;
+		}
 		MinecraftServer server = self.level().getServer();
 		if (server == null) {
 			return false;
 		}
 		for (ServerLevel level : server.getAllLevels()) {
-			List<KnockerEntity> found = new java.util.ArrayList<>(level.getEntities(ModEntities.KNOCKER,
-					k -> k != self && k.isAlive() && !k.isRemoved() && !k.entityTags().contains("bypass")));
-			if (!found.isEmpty()) {
+			if (!level.getEntities(ModEntities.KNOCKER, k -> k != self && KnockerVisitManager.isNaturalVisit(k)).isEmpty()) {
 				return true;
 			}
 		}
@@ -117,54 +120,6 @@ public final class KnockerManager {
 			}
 		}
 		return best;
-	}
-
-	// ------------------------------------------------------------------ natural spawning
-
-	private static void tryNaturalSpawn(MinecraftServer server) {
-		ServerLevel overworld = server.overworld();
-		long absolute = KnockerUtil.absoluteTime(overworld);
-		if (absolute < KnockerEntity.FIRST_APPEARANCE_TICKS) {
-			return;
-		}
-		long timeOfDay = Math.floorMod(absolute, 24000L);
-		// night only (sunset 13000 .. sunrise 23000)
-		if (timeOfDay < 13000L || timeOfDay > 23000L) {
-			return;
-		}
-		if (findAnyKnocker(server) != null) {
-			return;
-		}
-		List<ServerPlayer> players = overworld.players().stream()
-				.filter(p -> p.isAlive() && !p.isSpectator())
-				.toList();
-		if (players.isEmpty()) {
-			return;
-		}
-		if (overworld.getRandom().nextDouble() > 0.45) {
-			return;
-		}
-		ServerPlayer player = players.get(overworld.getRandom().nextInt(players.size()));
-		double angle = overworld.getRandom().nextDouble() * Math.PI * 2.0;
-		double distance = 24.0 + overworld.getRandom().nextDouble() * 40.0;
-		int x = net.minecraft.util.Mth.floor(player.getX() + Math.cos(angle) * distance);
-		int z = net.minecraft.util.Mth.floor(player.getZ() + Math.sin(angle) * distance);
-		Vec3 spot = KnockerUtil.findSurfaceSpot(overworld, x, z);
-		if (spot == null) {
-			return;
-		}
-		if (Math.abs(spot.y - player.getY()) > 40.0) {
-			return;
-		}
-		// the spawn rules of the addon use the overworld biome tag and light 0..15, weight 30 (dark) / 5 (bright)
-		if (!overworld.getBlockState(net.minecraft.core.BlockPos.containing(spot.x, spot.y - 0.1, spot.z)).isSolid()) {
-			return;
-		}
-		EntityType<KnockerEntity> type = ModEntities.KNOCKER;
-		KnockerEntity knocker = type.spawn(overworld, net.minecraft.core.BlockPos.containing(spot.x, spot.y, spot.z), EntitySpawnReason.NATURAL);
-		if (knocker != null) {
-			// spawn sound is handled by the entity on its first tick (after the singleton check)
-		}
 	}
 
 	public static void resetTransient() {

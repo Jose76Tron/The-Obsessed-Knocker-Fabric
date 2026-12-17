@@ -4,7 +4,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.entity.EntityTypeTest;
 
@@ -13,8 +12,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Conditional goals for the Knocker. Most of the night routine is driven by KnockerEntity.tick(),
- * the goals only cover fighting, doors and idle wandering.
+ * Conditional goals for the Knocker. The night stalking routine is driven by
+ * KnockerEntity.tickStalk(); the goals only cover floating, fighting (RUSH / GUARDIAN),
+ * doors and the guardian protection.
  */
 public final class KnockerGoals {
 	private KnockerGoals() {
@@ -58,27 +58,8 @@ public final class KnockerGoals {
 		}
 	}
 
-	public static class KnockerStrollGoal extends WaterAvoidingRandomStrollGoal {
-		private final KnockerEntity knocker;
-
-		public KnockerStrollGoal(KnockerEntity mob, double speedModifier) {
-			super(mob, speedModifier);
-			this.knocker = mob;
-		}
-
-		@Override
-		public boolean canUse() {
-			return knocker.canWander() && super.canUse();
-		}
-
-		@Override
-		public boolean canContinueToUse() {
-			return knocker.canWander() && super.canContinueToUse();
-		}
-	}
-
 	/**
-	 * Targets hostile monsters for the "Obsessed" protection and the 400 tick guardian mode.
+	 * Targets hostile monsters during the "Help" guardian mode.
 	 */
 	public static class KnockerProtectTargetGoal extends Goal {
 		private final KnockerEntity knocker;

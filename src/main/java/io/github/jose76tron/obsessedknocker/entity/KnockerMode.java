@@ -4,16 +4,16 @@ package io.github.jose76tron.obsessedknocker.entity;
  * High level behaviour states of the Knocker, mirroring the night routine of the original addon.
  */
 public enum KnockerMode {
-	/** Default night behaviour: stalks, stares, knocks, gives gifts, etc. */
+	/** Default night behaviour: lurks at hidden anchors, freezes when observed and stares from afar. */
 	STALK,
-	/** Moves to interactive household blocks and "plays" with them (spelen.mcfunction). */
+	/** Legacy mode (no longer used): old "playing with household blocks" routine; redirected to STALK. */
 	PLAY,
-	/** Steals from chests and hides the loot (dief / transport_items). */
+	/** Legacy mode (no longer used): old chest thief routine; redirected to STALK. */
 	THIEF,
-	/** Hostile chase, triggered when the player pushes the Knocker too far. */
+	/** Hostile chase, only triggered when the player attacks the Knocker. */
 	RUSH,
 	/** Protects the player from other monsters for a limited time ("Help" option). */
 	GUARDIAN,
-	/** Daytime: turns invisible, walks to a bed and vanishes. */
+	/** Daytime (bypass only): turns invisible and vanishes after a short while. */
 	SLEEP
 }

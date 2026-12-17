@@ -1901,5 +1901,14 @@
       "You know I don't want to hurt you. Don't make me.",
       "I'm still here. Don't forget that."
     ]
-  ]
+  ],
+  "ambient": {
+    "ellipsis": "§8...",
+    "whisper": [
+      "§8Still awake?",
+      "§8I'm still here.",
+      "§8I can hear you breathing.",
+      "§8You didn't even notice I was here."
+    ]
+  }
 }
