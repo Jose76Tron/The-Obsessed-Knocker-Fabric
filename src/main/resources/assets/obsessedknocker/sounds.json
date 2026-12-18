@@ -82,5 +82,13 @@
       "obsessedknocker:mob/scary_sounddoor/say/say5",
       "obsessedknocker:mob/scary_sounddoor/say/say6"
     ]
+  },
+  "knocker.music": {
+    "sounds": [
+      {
+        "name": "obsessedknocker:mob/scary_knocker/music/music_box_ambient",
+        "stream": true
+      }
+    ]
   }
 }

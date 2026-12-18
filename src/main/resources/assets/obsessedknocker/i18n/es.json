@@ -67,6 +67,7 @@
     ],
     "page5_buttons": [
       "§f◄",
+      "§f►",
       "Sígueme",
       "¿Estás bien?",
       "¿Estás ahí?",
@@ -82,7 +83,19 @@
       "¿Por qué estás aquí?",
       "Cántame algo",
       "¿Tienes hambre?",
-      "¿Jugamos?"
+      "¿Jugamos?",
+      "Dame lo que tienes"
+    ],
+    "page6_buttons": [
+      "§f◄",
+      "Me gustan las flores",
+      "Me gusta la lluvia",
+      "Me gustan los animales",
+      "Me gusta la noche",
+      "Me gusta la música",
+      "Me gustan las estrellas",
+      "Me gusta el sol",
+      "¿Qué me gusta?"
     ],
     "event_title": "§8El Evento",
     "event_body": "§7Hay cosas de las que no habla fácilmente.\n§8Pregunta con cuidado.",
@@ -2505,6 +2518,245 @@
         "Me gusta el escondite. Siempre tardas tanto en encontrarme, {name}... o en dejar de encontrarme.",
         "No hay ningún sitio donde puedas esconderte sin que te encuentre, {name}. Esa es la mejor parte."
       ]
+    ],
+    "likeFlowers": [
+      [
+        "¿Flores?",
+        "No entiendo por qué me dices eso.",
+        "Son... bonitas. Supongo.",
+        "¿Y qué quieres que haga con esa información?"
+      ],
+      [
+        "Flores. Lo apunto.",
+        "Me fijaré en cuáles miras de verdad.",
+        "Hay cosas que crecen mejor cuando nadie las toca. Como tú.",
+        [
+          "Flores, entonces.",
+          "Podría aprender a distinguir las que te gustan."
+        ]
+      ],
+      [
+        "Las flores se marchitan; yo no.",
+        "Te traeré flores de donde nadie mire.",
+        [
+          "Me gusta que te gusten las flores.",
+          "Son tranquilas. Como tú cuando no sabes que te miro."
+        ],
+        "Nunca había pensado en flores hasta ahora, {name}."
+      ],
+      [
+        "Te llenaré la casa de flores, {name}.",
+        "Yo no me marchito, {name}. Yo me quedo.",
+        [
+          "Flores que nadie más haya visto.",
+          "Y si se marchitan, traeré más. Siempre más."
+        ],
+        "Cada flor que veas te recordará a mí, {name}. Eso lo he decidido yo."
+      ]
+    ],
+    "likeRain": [
+      [
+        "¿La lluvia?",
+        "Nunca me había fijado en si llueve.",
+        "Es agua cayendo. Nada más.",
+        "¿Por qué me cuentas eso?"
+      ],
+      [
+        "La lluvia tapa mis pasos.",
+        "Cuando llueve, la gente mira al suelo. Yo te miro a ti.",
+        [
+          "¿Lluvia?",
+          "Tendré que fijarme más cuando llueva."
+        ],
+        "Con lluvia se oye menos. Eso puede servirme."
+      ],
+      [
+        "Cuando llueve nadie oye lo que hay fuera de tu ventana.",
+        "Me gusta que te guste la lluvia, {name}. Nos esconde a los dos.",
+        [
+          "La lluvia borra las huellas.",
+          "Las mías. No las tuyas. A ti siempre te encuentro."
+        ],
+        "Podemos quedarnos bajo la lluvia mirándonos sin hablar."
+      ],
+      [
+        "Que llueva, entonces. Que caiga toda la noche.",
+        [
+          "Cuando llueva, saldré a tu encuentro.",
+          "No te mojarás. Yo me pondré entre tú y el agua."
+        ],
+        "Nadie oirá lo que hablemos bajo la lluvia. Ni siquiera tú te oirás a ti.",
+        "Cada gota te acerca a mí, {name}. Al menos en mi cabeza."
+      ]
+    ],
+    "likeAnimals": [
+      [
+        "¿Animales?",
+        "No sé qué esperas que te diga.",
+        "Los animales me miran raro.",
+        "¿Y qué tienen que ver conmigo?"
+      ],
+      [
+        "¿Más que a mí?",
+        "Los animales huyen de mí. Tú no.",
+        "Si te gustan, tendré que acostumbrarme.",
+        [
+          "Animales, dice.",
+          "Supongo que tienen su encanto."
+        ]
+      ],
+      [
+        "Si te gustan, los cuidaré... mientras no te quiten tiempo.",
+        "Te he visto sonreírles. A mí aún no, {name}.",
+        [
+          "Me gusta que tengas algo que cuidar.",
+          "Aunque preferiría ser yo."
+        ],
+        "Los animales no se quedan quietos cuando los miras. Yo sí."
+      ],
+      [
+        "Cuidaré de todos los animales que te gusten, {name}. Todos.",
+        [
+          "¿De verdad más que a mí?",
+          "No respondas. Prefiero no saberlo."
+        ],
+        "Ningún animal te mirará como yo. Ninguno se quedará despierto por ti toda la noche.",
+        "Los animales son tuyos si quieres. Tú eres mío. No es lo mismo."
+      ]
+    ],
+    "likeNight": [
+      [
+        "¿La noche?",
+        "La noche es... mi hora.",
+        "Normal que te guste. Es cuando pasan las cosas.",
+        "¿Y qué haces despierto a estas horas?"
+      ],
+      [
+        "La noche es mía.",
+        "Por eso te encuentro tan fácil.",
+        "Me gusta oír que te gusta la noche.",
+        "Cuando cae el sol, el mundo se calla. Y yo puedo acercarme."
+      ],
+      [
+        "La noche te esconde de los demás. De mí no.",
+        "Por eso te encuentro tan fácil, {name}. Aunque te escondas.",
+        [
+          "Me gusta que te guste la noche.",
+          "Así tenemos algo en común."
+        ],
+        "De noche el mundo es más pequeño. Solo tú y yo."
+      ],
+      [
+        "La noche es mía, {name}. Y tú eres de la noche.",
+        "Escóndete en la oscuridad, {name}. Yo sé dónde estás.",
+        [
+          "Que nunca acabe la noche.",
+          "Así nadie te ve. Solo yo."
+        ],
+        "Cada noche que pasa te encuentro un poco más. No me pierdas."
+      ]
+    ],
+    "likeMusic": [
+      [
+        "¿Música?",
+        "No sé mucho de eso.",
+        "¿La escuchas a menudo?",
+        "¿Qué clase de música te gusta?"
+      ],
+      [
+        "¿Qué música? Quiero aprenderla.",
+        "Tocaré para ti desde fuera de tu ventana.",
+        "La escucharé contigo aunque no me veas.",
+        [
+          "Música, entonces.",
+          "Nunca había pensado en aprender."
+        ]
+      ],
+      [
+        "Me gusta que te guste la música, {name}. Se puede compartir sin hablar.",
+        "Me aprenderé todas tus canciones. Las tararearé cuando estés cerca.",
+        [
+          "Tocaré para ti desde fuera de tu ventana, {name}.",
+          "No abras, si no quieres. Yo seguiré tocando."
+        ],
+        "¿Qué música te gusta? Quiero aprenderla para tocarla esta noche."
+      ],
+      [
+        "La escucharé contigo aunque no me veas, {name}. Siempre.",
+        "Te tocaré tus canciones favoritas bajo tu ventana. Todas las noches, si hace falta.",
+        [
+          "Cada canción que oigas a partir de ahora.",
+          "Una parte de ti la estará escuchando por mí."
+        ],
+        "Tu música es lo único que puede tapar mi voz. Y ni así me iré."
+      ]
+    ],
+    "likeStars": [
+      [
+        "¿Las estrellas?",
+        "Están lejos.",
+        "Nunca les he prestado atención.",
+        "¿Por qué miras hacia arriba?"
+      ],
+      [
+        "Las estrellas no te miran como yo.",
+        "Podría bajarte una. O todas.",
+        "Me fijaré en cuáles te gustan.",
+        [
+          "Las estrellas, entonces.",
+          "Supongo que son bonitas desde abajo."
+        ]
+      ],
+      [
+        "Elige una estrella, {name}. Te la bajaré.",
+        "Siempre hay una sobre ti; yo también.",
+        [
+          "Me gusta que mires las estrellas.",
+          "Pero no tanto rato. Mírame también a mí."
+        ],
+        "Ninguna estrella se queda despierta esperándote. Yo sí."
+      ],
+      [
+        "Mires donde mires esta noche, {name}, estaré justo encima de ti.",
+        [
+          "Bajaría una estrella por ti.",
+          "O todas. No me importa cuántas sean."
+        ],
+        "Que mires hacia arriba me da igual. Yo siempre estaré más cerca que ellas.",
+        "Las estrellas son antiguas, {name}. Como yo. Pero ellas no saben tu nombre. Yo sí."
+      ]
+    ],
+    "likeSun": [
+      [
+        "¿El sol?",
+        "El sol no me gusta.",
+        "Es demasiado brillante. Demasiado...",
+        "¿Y por qué te gusta a ti?"
+      ],
+      [
+        "El sol te cuida. Yo espero.",
+        "A mí no me gusta el sol. A ti sí. Tendré que aceptarlo.",
+        "Mientras haya luz, tengo que estar lejos.",
+        "¿El sol? Supongo que alguien tenía que quererlo."
+      ],
+      [
+        "Que te guste el sol me da celos, {name}. Él puede verte todos los días.",
+        "Se pone todas las noches. Entonces vuelvo yo.",
+        [
+          "Tú disfruta del sol.",
+          "Yo espero. Es lo que hago."
+        ],
+        "Me alegra que algo te dé calor, {name}. Aunque no sea yo."
+      ],
+      [
+        "Cuando el sol se pone, {name}, empieza lo nuestro.",
+        [
+          "El sol no es para mí. Para ti sí.",
+          "Pero recuerda quién está contigo cuando se va."
+        ],
+        "El sol te toca cada mañana sin pedir permiso. Yo tengo que esperar a la noche.",
+        "Tarde o temprano anochece, {name}. Y cuando anochece, solo existo yo."
+      ]
     ]
   },
   "threats": [
@@ -2619,7 +2871,65 @@
       "whyAreYouHere": ["por que estas aqui", "que haces aqui", "por que me sigues a mi", "por que a mi casa", "por que vienes aqui", "a que has venido", "que haces en mi casa"],
       "singForMe": ["cantame algo", "cantame una cancion", "me cantas algo", "tararea algo", "cantame", "cantame una cancion de cuna", "tararea una cancion", "canta algo"],
       "areYouHungry": ["tienes hambre", "que comes", "comes algo", "has comido algo", "de que te alimentas", "tienes mucha hambre", "que has comido"],
-      "wannaPlay": ["jugamos", "quieres jugar", "te apetece jugar", "jugamos a algo", "quieres jugar conmigo", "jugamos tu y yo", "a que jugamos", "te animas a jugar"]
+      "wannaPlay": ["jugamos", "quieres jugar", "te apetece jugar", "jugamos a algo", "quieres jugar conmigo", "jugamos tu y yo", "a que jugamos", "te animas a jugar"],
+      "askForHandItem": ["dame lo que tienes", "dame lo que llevas", "dame eso", "damelo", "me lo das", "que llevas en la mano", "que tienes en la mano", "que llevas ahi"],
+      "likeFlowers": ["me gustan las flores", "me encantan las flores", "amo las flores", "las flores me gustan"],
+      "likeRain": ["me gusta la lluvia", "me encanta la lluvia", "amo la lluvia", "me gusta cuando llueve"],
+      "likeAnimals": ["me gustan los animales", "me encantan los animales", "amo los animales", "me gustan mucho los animales"],
+      "likeNight": ["me gusta la noche", "me encanta la noche", "amo la noche", "me gusta mucho la noche"],
+      "likeMusic": ["me gusta la musica", "me encanta la musica", "amo la musica", "me gusta mucho la musica"],
+      "likeStars": ["me gustan las estrellas", "me encantan las estrellas", "amo las estrellas", "me gustan mucho las estrellas"],
+      "likeSun": ["me gusta el sol", "me encanta el sol", "amo el sol", "me gusta mucho el sol"],
+      "whatDoILike": ["que me gusta", "que me gusta a mi", "te acuerdas de lo que me gusta", "sabes que me gusta", "recuerdas lo que me gusta", "que te he dicho que me gusta"]
     }
+  },
+  "likes": {
+    "and": " y ",
+    "names": {
+      "flowers": "las flores",
+      "rain": "la lluvia",
+      "animals": "los animales",
+      "night": "la noche",
+      "music": "la música",
+      "stars": "las estrellas",
+      "sun": "el sol"
+    },
+    "recall": [
+      "Te gustan {likes}. Lo apunto todo, {name}.",
+      "¿Que qué te gusta? {likes}. Como si no lo supiera.",
+      "Te gustan {likes}. No lo olvido. Nunca olvido nada que me digas.",
+      "Lo sé de memoria: {likes}. Y lo que aún no me has contado, también lo sabré."
+    ],
+    "none": [
+      "Aún no me has dicho qué te gusta.",
+      "No me has contado nada de ti que pueda guardar... todavía.",
+      "Todavía no me has dicho qué te gusta, {name}. Pero lo averiguaré."
+    ]
+  },
+  "hand": {
+    "given": [
+      "Toma. {item}. Cuídalo; es tuyo... mientras yo lo permita.",
+      "Para ti. {item}. No preguntes cómo lo conseguí.",
+      "Ten. {item}. Lo guardaba para ti, {name}. O para mí. Ya no importa.",
+      "Aquí tienes eso que tanto querías: {item}. No lo pierdas.",
+      "Tuyo, {name}. {item}. Que no se diga que no te doy nada."
+    ],
+    "refused": [
+      "No. Es mío.",
+      "Aún no te lo has ganado.",
+      "¿Y si me lo quedo yo? Mejor.",
+      "Está en buenas manos. En las mías.",
+      "Pídemelo otra vez cuando te hayas portado mejor, {name}."
+    ],
+    "empty": [
+      "No llevo nada en la mano.",
+      "Mis manos están vacías. Por ahora.",
+      "¿Ves algo en mis manos? Entonces no hay nada que darte."
+    ],
+    "none": [
+      "No tengo nada que darte... todavía.",
+      "Cuando tenga algo tuyo, te lo haré saber.",
+      "Aún no tengo nada que darte. Pero todo llega."
+    ]
   }
 }

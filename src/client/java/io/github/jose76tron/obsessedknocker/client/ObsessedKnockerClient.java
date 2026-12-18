@@ -23,5 +23,7 @@ public class ObsessedKnockerClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(OpenMenuPayload.TYPE, (payload, context) -> {
 			context.client().execute(() -> context.client().setScreenAndShow(new KnockerScreen(payload)));
 		});
+
+		KnockerAmbientMusic.register();
 	}
 }

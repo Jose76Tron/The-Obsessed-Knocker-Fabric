@@ -36,6 +36,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -116,6 +117,8 @@ public class KnockerEntity extends Monster {
 	private static final EntityDataAccessor<Integer> DATA_ANIM = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_ANIM_TICKS = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_FROZEN = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BOOLEAN);
+	/** Synced to clients: 0 = not a natural visit, 1 = natural night visit, 2 = natural day visit. */
+	private static final EntityDataAccessor<Integer> DATA_VISIT_KIND = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
 
 	private KnockerMode mode = KnockerMode.STALK;
 	private int modeTicks;
@@ -186,6 +189,12 @@ public class KnockerEntity extends Monster {
 		builder.define(DATA_ANIM, ANIM_NONE);
 		builder.define(DATA_ANIM_TICKS, 0);
 		builder.define(DATA_FROZEN, false);
+		builder.define(DATA_VISIT_KIND, 0);
+	}
+
+	/** 0 = no natural visit / bypass, 1 = natural night visit, 2 = natural day visit (client-safe). */
+	public int getVisitKind() {
+		return this.entityData.get(DATA_VISIT_KIND);
 	}
 
 	@Override
@@ -672,6 +681,13 @@ public class KnockerEntity extends Monster {
 			return;
 		}
 		ServerLevel level = (ServerLevel) this.level();
+
+		// synced visit kind (drives the client ambient music while a natural visit is active)
+		int visitKind = KnockerVisitManager.isNaturalVisit(this)
+				? (KnockerVisitManager.isDayVisit(this) ? 2 : 1) : 0;
+		if (this.getVisitKind() != visitKind) {
+			this.entityData.set(DATA_VISIT_KIND, visitKind);
+		}
 
 		// synced animation timer
 		int anim = getAnimId();
@@ -1447,11 +1463,41 @@ public class KnockerEntity extends Monster {
 		}
 		net.minecraft.world.entity.LivingEntity target = getTarget();
 		if (target == null || !target.isAlive()) {
+			// While helping, the Knocker may pick up a mob drop and keep it in its hand.
+			// The player can later ask for it ("Dame lo que tienes" / "Hand it over").
+			if (this.getMainHandItem().isEmpty()) {
+				ItemEntity drop = findNearestItemDrop(level);
+				if (drop != null) {
+					if (modeTicks % 10 == 0) {
+						this.getNavigation().moveTo(drop, 1.25);
+					}
+					if (drop.distanceToSqr(this) <= 4.0 && !drop.hasPickUpDelay()) {
+						this.pickUpItem(level, drop);
+					}
+					return;
+				}
+			}
 			ServerPlayer owner = getNearestPlayer(40.0);
 			if (owner != null && modeTicks % 20 == 0 && distanceToSqr(owner) > 16.0) {
 				getNavigation().moveTo(owner, 1.2);
 			}
 		}
+	}
+
+	/** Nearest ready-to-pick item entity around the Knocker (used while guarding). */
+	private ItemEntity findNearestItemDrop(ServerLevel level) {
+		List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(10.0),
+				e -> e.isAlive() && !e.isRemoved() && !e.getItem().isEmpty() && !e.hasPickUpDelay());
+		ItemEntity best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (ItemEntity drop : drops) {
+			double d = drop.distanceToSqr(this);
+			if (d < bestDist) {
+				bestDist = d;
+				best = drop;
+			}
+		}
+		return best;
 	}
 
 	// ------------------------------------------------------------------ observation helpers

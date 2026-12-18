@@ -51,15 +51,38 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 - **Modo pacifista:** con el combate desactivado desde "Check bond" no entra en furia ni te ataca aunque lo golpees.
 - **Atmósfera de terror (sutil y oculta):** los sustos ambientales sólo ocurren mientras el Knocker natural está acechando **sin que lo veas**; si lo tienes a la vista o lo estás mirando, **silencio absoluto**. Con un cupo máximo de 3–5 avisos por noche y jugador (según vínculo) y al menos 30 s entre avisos, pueden oírse: respiración cercana (4–16 bloques), un silbido lejano (24–48 bloques), un murmullo (18–40 bloques), **golpes en una puerta cercana** o **voces en un cristal** si estás bajo techo o junto a una ventana, **pasos en el techo**, oscuridad pasajera (3–8 bloques) y algún susurro muy raro en la barra de acción (`...`, `I'm still here.`, `You are not alone.`).
 
+### Música de ambiente
+
+- Mientras hay una **visita natural activa** (de noche o de día) y el Knocker está cargado cerca de ti (≤96 bloques), suena en bucle una **música de caja de música muy sutil y algo inquietante** (128 s, con notas de caja de música ligeramente desafinadas, un zumbido grave, aire y reverberación; `knocker.music` → `music_box_ambient.ogg`). Las noches en que viene el Knocker **se reconocen por la música**.
+- **Sustituye a la música de Minecraft:** si había música sonando se corta al empezar y no deja que empiece otra mientras dura; al terminar la visita (o si el Knocker desaparece) se desvanece y Minecraft vuelve a su ritmo normal.
+- Entra con un fundido suave (~3,5 s) y sale en ~2 s; de noche suena a volumen 0,8 y de día más bajita (0,45). Respeta el deslizador de música del juego. No suena con Knockers `bypass` (menú/huevo) ni con invocaciones de `/summon`.
+
+### Pedirle lo que tiene en la mano
+
+- Cuando el Knocker está en **modo guardián** ("Help") y mata bichos, **recoge lo que sueltan y se queda con un objeto en la mano** (si tiene la mano vacía persigue el objeto más cercano a ≤10 bloques y lo coge al llegar); también puede recoger objetos que pise.
+- Pídeselo con el botón **Dame lo que tienes** (página 5) o por chat: `> dame lo que tienes`, `> dame lo que llevas`, `> dame eso`, `> ¿qué llevas en la mano?`, `> give me what you have`, `> hand it over`…
+- **Él decide si dartelo o no**, con una probabilidad que sube con el vínculo: **Stranger 20 %, Watched 40 %, Familiar 65 %, Obsessed 85 %**.
+  - Si acepta: saca el objeto de su mano y va a tu inventario (o cae a tus pies si lo tienes lleno) y te dice una frase con el nombre del objeto (`Tuyo. Dandelion. Que no se diga que no te doy nada.`).
+  - Si se niega: se lo queda y contesta con una negativa (`No. Es mío.`, `Aún no te lo has ganado.`…). Puedes volver a pedírselo.
+  - Si no lleva nada en la mano te lo dice (`No llevo nada en la mano.`); si no hay ningún Knocker cerca en tu dimensión: `No tengo nada que darte... todavía.`
+
+### Lo que te gusta (página 6)
+
+- La **página 6 «Lo que te gusta»** tiene 7 gustos (*Me gustan las flores, Me gusta la lluvia, Me gustan los animales, Me gusta la noche, Me gusta la música, Me gustan las estrellas, Me gusta el sol*) y **¿Qué me gusta?**.
+- Decirle un gusto (botón del menú o por chat: `> me gustan las flores`, `> me gusta la lluvia`, `> me gusta la música`, `> i like flowers`…) hace que **lo recuerde** (etiqueta del jugador `k_like_<tema>`) y te contesta con una respuesta propia por nivel de vínculo.
+- Al preguntarle **¿Qué me gusta?** (`> ¿qué me gusta?`, `> te acuerdas de lo que me gusta`, `> what do i like`) responde enumerando lo que le hayas contado (unido con « y » / « and »): `Te gustan las flores y la lluvia...`; si todavía no le has dicho nada, te lo recuerda.
+
 ### Hablar con él
 
 **Por el chat del juego (siempre disponible, también en supervivencia):**
 - Escribe en el chat normal un mensaje que empiece por **`>`** (también en un jugador): `> ¿quién eres?`, `> vete`, `> te quiero`, `> ven`, `> ayuda`…
 - Tu mensaje no se envía al chat público: se muestra solo a ti como tu susurro (`Tú: ...`) y el Knocker te responde **en privado** (`[ The Knocker ] ...`) ~1,25 s después, con las mismas respuestas por nivel de vínculo e idioma que el menú. Los mensajes sin `>` (y `.bond` / `.lang`) funcionan como siempre.
-- Entiende frases libres en **español e inglés** (sin distinguir mayúsculas, tildes ni signos): alias por categoría, las propias etiquetas de los botones del menú y similitud de palabras; si no reconoce nada, contesta una frase genérica inquietante. Ejemplos: `> hola`, `> vete de aquí`, `> déjame en paz`, `> ¿me estás mirando?`, `> te extraño`, `> ¿a dónde vas de día?`, `> were you ever human`, `> sígueme`, `> ¿estás bien?`, `> ¿estás ahí?`, `> no me mires`, `> cántame algo`, `> ¿jugamos?`, `> buenas noches`.
+- Entiende frases libres en **español e inglés** (sin distinguir mayúsculas, tildes ni signos): alias por categoría, las propias etiquetas de los botones del menú y similitud de palabras; si no reconoce nada, contesta una frase genérica inquietante. Ejemplos: `> hola`, `> vete de aquí`, `> déjame en paz`, `> ¿me estás mirando?`, `> te extraño`, `> ¿a dónde vas de día?`, `> were you ever human`, `> sígueme`, `> ¿estás bien?`, `> ¿estás ahí?`, `> no me mires`, `> cántame algo`, `> ¿jugamos?`, `> buenas noches`, `> me gustan las flores`, `> ¿qué me gusta?`, `> dame lo que tienes`.
 - Límite de un mensaje cada ~1,5 s (cola máxima de 3 respuestas). Repetir una misma frase no acumula vínculo infinito: el vínculo por chat de cada categoría se concede como mucho una vez por día de juego (la respuesta sí llega siempre).
 - Funciona siempre, haya o no visita. Durante una visita el acecho sigue su curso mientras charlas; `> ven` y `> ayuda` son los que lo llaman (ver abajo).
 - Escribir solo `>` muestra una ayuda con el ejemplo.
+
+**Respuestas privadas:** todas las respuestas del Knocker —tanto las del **menú** (clic derecho sobre él o The Whisper) como las del chat o de una llamada— se muestran **solo al jugador que pregunta**; los demás jugadores no las ven.
 
 **Llamarlo (Find me / Help) y conversar:**
 - **Find me** (`> ven`, botón del menú o `> encuéntrame`): si hay una visita natural en curso (de día o de noche), la visita se interrumpe en silencio (motivo `CALLED`), ese mismo Knocker pasa a `bypass` y aparece a tu lado. Se queda **quieto mirándote** mientras hablas (ventana de conversación de ~30 s que se renueva con cada pregunta, por menú o chat) sin congelarse, huir ni reubicarse. Al terminar deja de estar a tu lado: de día se esfuma; de noche vuelve a esconderse para acechar.
@@ -70,7 +93,7 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 ### The Whisper y el menú de diálogo
 - **The Whisper** (`obsessedknocker:whisper`) es un objeto de la pestaña creativa **The Obsessed Knocker**: no se entrega automáticamente al entrar al mundo ni se repone solo; si lo quieres en creativo o para abrir el menú visual con botones, consíguelo con `/give` o desde el inventario de creativo. Para hablarle en supervivencia no hace falta: usa el chat con `>`.
 - Haz clic derecho con The Whisper, o directamente sobre el Knocker, para abrir el menú de diálogo:
-  - **5 páginas:** las 4 originales (46 preguntas + Find me / Help / Check bond / The Event) y una **quinta página de interacciones** con 16 frases nuevas: *Sígueme, ¿Estás bien?, ¿Estás ahí?, ¿Qué haces?, Deja de seguirme, No me mires, Espérame, No me toques, Buenas noches, Buenos días, ¿Estás solo?, ¿Te gusto?, ¿Por qué estás aquí?, Cántame algo, ¿Tienes hambre?, ¿Jugamos?* (y sus equivalentes en inglés). También disponibles por chat con `>`; son respuestas de diálogo (con su vínculo y memoria como el resto), sin efectos nuevos sobre la IA salvo los ya existentes de Find me/Help.
+  - **6 páginas:** las 4 originales (46 preguntas + Find me / Help / Check bond / The Event), una **quinta página de interacciones** con 17 frases: *Sígueme, ¿Estás bien?, ¿Estás ahí?, ¿Qué haces?, Deja de seguirme, No me mires, Espérame, No me toques, Buenas noches, Buenos días, ¿Estás solo?, ¿Te gusto?, ¿Por qué estás aquí?, Cántame algo, ¿Tienes hambre?, ¿Jugamos?, Dame lo que tienes* y una **sexta página «Lo que te gusta»** con 7 gustos y *¿Qué me gusta?* (ver arriba). *Dame lo que tienes* y *¿Qué me gusta?* tienen comportamiento propio; el resto son respuestas de diálogo (con su vínculo y memoria como el resto), sin efectos sobre la IA salvo los ya existentes de Find me/Help. Todo disponible también por chat con `>`.
   - El submenú **The Event** (6 preguntas de trasfondo).
   - Respuestas aleatorias por nivel de vínculo, con las mismas frases, colores y bonificaciones de vínculo que el script original.
   - **Memoria:** recuerda si le dijiste "Go away"/"Please leave me alone" o "I love you" y reacciona en consecuencia.
@@ -88,7 +111,7 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 
 El mod incluye un sistema de traducción propio para **todo el contenido del Knocker** (diálogos, respuestas, amenazas, menús, mensajes del sistema y frases de eventos):
 
-- **Español** (`es`) y **English** (`en`): las 71 categorías de diálogo (1.121 respuestas: las 55 originales más las 16 interacciones nuevas de la página 5), las 4 tandas de amenazas, las 5 páginas del menú, The Event, Check bond, los mensajes de `.bond`/`.lang`, los textos de combate, los regalos, los robos, las frases de furia, los jumpscares, las frases de las acciones con bloques, los susurros ambientales (`ambient`) y la conversación por chat (`chat`: eco, respuestas genéricas y alias en ambos idiomas) están traducidos en ambos idiomas.
+- **Español** (`es`) y **English** (`en`): las 78 categorías de diálogo (1.233 respuestas: las 55 originales, las 16 interacciones de la página 5 y los 7 gustos de la página 6), las 4 tandas de amenazas, las 6 páginas del menú, The Event, Check bond, los mensajes de `.bond`/`.lang`, los textos de combate, los regalos, los robos, las frases de furia, los jumpscares, las frases de las acciones con bloques, los susurros ambientales (`ambient`), la conversación por chat (`chat`: eco, respuestas genéricas y 77 categorías con alias en ambos idiomas), las líneas de la mano (`hand`: dado/negado/vacío/sin Knocker) y los gustos (`likes`: nombres, «y», recuerdo y «aún no me has dicho nada») están traducidos en ambos idiomas.
 - **Configuración del servidor (`config/obsessedknocker.json`):** se crea automáticamente con todos los valores por defecto:
 
   ```json
@@ -134,7 +157,7 @@ El mod incluye un sistema de traducción propio para **todo el contenido del Kno
   - La preferencia por jugador se guarda en sus etiquetas (`k_lang_es` / `k_lang_en`) y se mantiene entre sesiones.
 - **Nombres de objetos, entidad, pestaña creativa y subtítulos:** usan los archivos de idioma normales de Minecraft (`assets/obsessedknocker/lang/es_es.json`, `es_mx`, `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve` y `en_us.json`), por lo que siguen el idioma seleccionado en el cliente.
 - **"The Knocker"** se conserva como nombre propio del personaje (también en el prefijo `[ The Knocker ]`); el resto del texto sí cambia de idioma.
-- Los textos están en `assets/obsessedknocker/i18n/en.json` y `assets/obsessedknocker/i18n/es.json` (misma estructura: `ui`, `messages`, `lines`, `responses`, `threats`, `ambient`, `chat`).
+- Los textos están en `assets/obsessedknocker/i18n/en.json` y `assets/obsessedknocker/i18n/es.json` (misma estructura: `ui`, `messages`, `lines`, `responses`, `threats`, `ambient`, `chat`, `likes`, `hand`).
 
 ## Compilar desde el código
 
@@ -159,11 +182,11 @@ Para probar en desarrollo:
 - `src/main/java/io/github/jose76tron/obsessedknocker/`
   - `ObsessedKnocker.java` – inicialización, red, eventos, `.bond`.
   - `registry/` – registro de entidad, objetos, sonidos y pestaña creativa.
-  - `entity/KnockerEntity.java`, `KnockerMode.java`, `KnockerGoals.java` – entidad y su IA (acecho nocturno en anclas ocultas con congelación/huida/jumpscare raro; seguidor diurno que camina, se congela al mirarlo y se escabulle; estado de conversación; furia, guardián y sueño de los `bypass`).
+  - `entity/KnockerEntity.java`, `KnockerMode.java`, `KnockerGoals.java` – entidad y su IA (acecho nocturno en anclas ocultas con congelación/huida/jumpscare raro; seguidor diurno que camina, se congela al mirarlo y se escabulle; estado de conversación; el guardián recoge objetos del suelo y los sostiene en la mano; tipo de visita sincronizado `DATA_VISIT_KIND` para la música; furia, guardián y sueño de los `bypass`).
   - `config/KnockerConfig.java` – lectura tolerante y valores por defecto de `config/obsessedknocker.json` (claves de noche, día, aviso nocturno y jumpscare).
   - `game/KnockerManager.java`, `KnockerVisitManager.java`, `StalkManager.java`, `AmbientManager.java`, `KnockerActions.java` – coordinación general, planificador persistente de visitas nocturnas y diurnas con presupuesto y aviso de noche, enfriamiento de jumpscare, capa de atmósfera oculta (catálogo nocturno completo y mínimo diurno) y utilidades de acciones.
   - `chat/ChatService.java` – conversación por el chat del juego con prefijo `>`: emparejamiento local ES/EN (alias, etiquetas del menú y similitud), respuestas privadas y límite de frecuencia.
-  - `menu/MenuService.java` – páginas del menú de diálogo, llamada (Find me/Help) que convierte la visita natural en `bypass` + conversación/guardián, respuestas privadas para chat y anti-abuso del vínculo.
+  - `menu/MenuService.java` – 6 páginas del menú de diálogo, llamada (Find me/Help) que convierte la visita natural en `bypass` + conversación/guardián, pedir lo que lleva en la mano (decisión y entrega), gustos recordados (`k_like_*` y «¿Qué me gusta?»), respuestas privadas para chat y anti-abuso del vínculo.
   - `i18n/ModLanguage.java`, `KnockerLang.java`, `Translations.java` – sistema de idiomas, carga del config (`config/obsessedknocker.json`), etiquetas por jugador y comando `.lang`.
   - `menu/Dialogue.java`, `MenuService.java` – datos de diálogo por idioma y lógica de menús (con botón de cambio de idioma).
   - `bond/BondManager.java` – scoreboard `bond` y mensajes.
@@ -171,8 +194,9 @@ Para probar en desarrollo:
   - `item/WhisperItem.java`, `util/` – objeto y utilidades.
 - `src/client/java/io/github/jose76tron/obsessedknocker/client/`
   - `KnockerModel.java`, `KnockerRenderer.java`, `KnockerRenderState.java` – modelo y render.
-  - `KnockerScreen.java` – pantalla tipo formulario (título, cuerpo y botones).
-- `src/main/resources/assets/obsessedknocker/` – texturas, sonidos OGG originales, `sounds.json`, idiomas de Minecraft (`en_us`, `es_es`, `es_mx`, `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve`), modelos de objeto, icono, y `i18n/en.json` + `i18n/es.json` con todo el contenido traducido.
+  - `KnockerAmbientMusic.java` – música de ambiente en bucle (caja de música) mientras hay una visita natural cerca; sustituye a la música de Minecraft y hace fundido de entrada/salida.
+  - `KnockerScreen.java` – pantalla tipo formulario (título, cuerpo y botones; 2 columnas en páginas con más de 8 botones).
+- `src/main/resources/assets/obsessedknocker/` – texturas, sonidos OGG originales + `sounds/mob/scary_knocker/music/music_box_ambient.ogg` (música de ambiente de 128 s), `sounds.json`, idiomas de Minecraft (`en_us`, `es_es`, `es_mx`, `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve`), modelos de objeto, icono, y `i18n/en.json` + `i18n/es.json` con todo el contenido traducido.
 
 ## Notas sobre la conversión y diferencias con el addon de Bedrock
 
@@ -181,7 +205,7 @@ El addon original mezcla JSON de entidad, scripts `@minecraft/server` (JavaScrip
 - Todo el texto visible del Knocker (diálogos, menús, mensajes y frases) está externalizado en `i18n/en.json` y `i18n/es.json`; el inglés reproduce el texto original del addon y el español es su traducción completa.
 - Los diálogos, frases, niveles de vínculo, ganancias de vínculo y varias reglas numéricas (20 s de guardián, 48.000 ticks de primera aparición, etc.) son los del script original.
 - **Rediseño de terror sobre el addon:** la rutina nocturna original (perseguir al jugador, tocar puertas/ventanas, jugar con bloques, robar cofres y regalar objetos) se sustituyó por un **stalker sigiloso**: planificador de visitas raras con noches de descanso, acecho inmóvil en escondites ocultos, congelación/desaparición al ser observado o abordado, jumpscare muy raro y una capa de sonidos y susurros ambientales que sólo se oyen cuando el Knocker está oculto. Las visitas naturales ya no tocan puertas ni ventanas físicamente, no juegan con bloques, no roban ni dejan regalos; los golpes en puertas, voces en cristales y pasos en el techo son ahora avisos fantasma de la capa de atmósfera. La furia sólo se desencadena al atacar al Knocker y el guardián sólo actúa desde el menú ("Help").
-- **Acecho diurno, llamada, chat y página 5 (añadidos propios de la versión Fabric):** el planificador diurno con seguidor que camina, el «aviso» que refuerza la noche tras un acecho diurno, la conversión de una visita en llamada (Find me/Help) con estado de conversación, el chat privado con prefijo `>` y la página 5 con 16 interacciones nuevas (Sígueme, ¿Estás bien?, ¿Estás ahí?, ¿Qué haces?, Deja de seguirme, No me mires, Espérame, No me toques, Buenas noches, Buenos días, ¿Estás solo?, ¿Te gusto?, ¿Por qué estás aquí?, Cántame algo, ¿Tienes hambre?, ¿Jugamos?, con respuestas propias en ES/EN) son funciones nuevas que no existían en el addon de Bedrock; reutilizan el sistema de diálogo, vínculo y memoria originales.
+- **Acecho diurno, llamada, chat, páginas 5–6 y música (añadidos propios de la versión Fabric):** el planificador diurno con seguidor que camina, el «aviso» que refuerza la noche tras un acecho diurno, la conversión de una visita en llamada (Find me/Help) con estado de conversación, el chat privado con prefijo `>`, la página 5 con 17 interacciones (Sígueme, ¿Estás bien?, ¿Estás ahí?, ¿Qué haces?, Deja de seguirme, No me mires, Espérame, No me toques, Buenas noches, Buenos días, ¿Estás solo?, ¿Te gusto?, ¿Por qué estás aquí?, Cántame algo, ¿Tienes hambre?, ¿Jugamos?, Dame lo que tienes), la página 6 «Lo que te gusta» (7 gustos + ¿Qué me gusta?), la recogida de objetos por el guardián para pedírselos después y la música de caja de música que sustituye a la de Minecraft durante las visitas naturales son funciones nuevas que no existían en el addon de Bedrock; reutilizan el sistema de diálogo, vínculo y memoria originales.
 - No se ha portado el *camera shake* (`camerashake` no tiene equivalente directo sencillo en Fabric), ni el bloqueo de luz `light_block_7` que el addon usaba con la antorcha de alma (truco visual de Bedrock), ni estados internos que el propio addon dejaba sin usar (`morgen`, `allowkx`/`allowkh`, etc.).
 - El texto del menú se muestra en una pantalla propia de Java con el mismo aspecto (título, cuerpo y botones; los saltos de línea de los botones se muestran como espacio para que quepan).
 - Los sonidos son los archivos `.ogg` originales del resource pack.

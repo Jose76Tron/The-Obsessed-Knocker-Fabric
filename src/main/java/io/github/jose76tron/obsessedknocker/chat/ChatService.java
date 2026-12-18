@@ -317,7 +317,7 @@ public final class ChatService {
 		List<LabelPair> labelPairs = new ArrayList<>();
 		for (ModLanguage language : ModLanguage.values()) {
 			try {
-				for (int page = 1; page <= 5; page++) {
+				for (int page = 1; page <= 6; page++) {
 					List<String> pageLabels = Translations.list(language, "ui.page" + page + "_buttons");
 					addLabels(labelPairs, pageLabels, pageCategories(page));
 				}
@@ -347,6 +347,7 @@ public final class ChatService {
 			case 3 -> MenuService.PAGE3_CATS;
 			case 4 -> MenuService.PAGE4_CATS;
 			case 5 -> MenuService.PAGE5_CATS;
+			case 6 -> MenuService.PAGE6_CATS;
 			default -> MenuService.EVENT_CATS;
 		};
 	}

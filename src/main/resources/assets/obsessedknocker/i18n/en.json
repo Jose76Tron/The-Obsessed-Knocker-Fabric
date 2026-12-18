@@ -67,6 +67,7 @@
     ],
     "page5_buttons": [
       "§f◄",
+      "§f►",
       "Follow me",
       "Are you okay?",
       "Are you there?",
@@ -82,7 +83,19 @@
       "Why are you here?",
       "Sing to me",
       "Are you hungry?",
-      "Wanna play?"
+      "Wanna play?",
+      "Hand it over"
+    ],
+    "page6_buttons": [
+      "§f◄",
+      "I like flowers",
+      "I like the rain",
+      "I like animals",
+      "I like the night",
+      "I like music",
+      "I like the stars",
+      "I like the sun",
+      "What do I like?"
     ],
     "event_title": "§8The Event",
     "event_body": "§7There are things it doesn't talk about easily.\n§8Ask carefully.",
@@ -2505,6 +2518,245 @@
         "I like hide and seek. You always take so long to find me, {name}... or to stop finding me.",
         "There's nowhere you can hide that I won't find you, {name}. That's the best part."
       ]
+    ],
+    "likeFlowers": [
+      [
+        "Flowers?",
+        "I don't understand why you're telling me that.",
+        "They're... pretty. I suppose.",
+        "And what do you want me to do with that information?"
+      ],
+      [
+        "Flowers. Noted.",
+        "I'll pay attention to which ones you actually look at.",
+        "Some things grow best when no one touches them. Like you.",
+        [
+          "Flowers, then.",
+          "I could learn to tell which ones you like."
+        ]
+      ],
+      [
+        "Flowers wilt; I don't.",
+        "I'll bring you flowers from where no one is looking.",
+        [
+          "I like that you like flowers.",
+          "They're quiet. Like you when you don't know I'm watching."
+        ],
+        "I never thought about flowers until now, {name}."
+      ],
+      [
+        "I'll fill your house with flowers, {name}.",
+        "I don't wilt, {name}. I stay.",
+        [
+          "Flowers no one else has seen.",
+          "And if they wilt, I'll bring more. Always more."
+        ],
+        "Every flower you see will remind you of me, {name}. I've decided that."
+      ]
+    ],
+    "likeRain": [
+      [
+        "The rain?",
+        "I've never paid attention to whether it's raining.",
+        "It's just water falling. Nothing more.",
+        "Why are you telling me that?"
+      ],
+      [
+        "The rain covers my footsteps.",
+        "When it rains, people look at the ground. I look at you.",
+        [
+          "Rain?",
+          "I'll have to pay more attention when it rains."
+        ],
+        "There's less to hear in the rain. That could be useful to me."
+      ],
+      [
+        "When it rains, no one hears what's outside your window.",
+        "I like that you like the rain, {name}. It hides us both.",
+        [
+          "The rain washes away footprints.",
+          "Mine. Not yours. I can always find mine."
+        ],
+        "We can stand in the rain and look at each other without speaking."
+      ],
+      [
+        "Let it rain, then. Let it fall all night.",
+        [
+          "When it rains, I'll come out to meet you.",
+          "You won't get wet. I'll stand between you and the water."
+        ],
+        "No one will hear what we say in the rain. Not even you will hear yourself.",
+        "Every drop brings you closer to me, {name}. At least in my head."
+      ]
+    ],
+    "likeAnimals": [
+      [
+        "Animals?",
+        "I don't know what you expect me to say.",
+        "Animals look at me strangely.",
+        "And what do they have to do with me?"
+      ],
+      [
+        "More than me?",
+        "Animals run from me. You don't.",
+        "If you like them, I'll have to get used to it.",
+        [
+          "Animals, then.",
+          "I suppose they have their charm."
+        ]
+      ],
+      [
+        "If you like them, I'll take care of them... as long as they don't take your time.",
+        "I've seen you smile at them. Not at me yet, {name}.",
+        [
+          "I like that you have something to care for.",
+          "Though I'd rather it were me."
+        ],
+        "Animals don't stay still when you watch them. I do."
+      ],
+      [
+        "I'll take care of every animal you like, {name}. Every one.",
+        [
+          "Really? More than me?",
+          "Don't answer. I'd rather not know."
+        ],
+        "No animal will look at you like I do. None will stay awake for you all night.",
+        "The animals can be yours if you want. You're mine. It's not the same."
+      ]
+    ],
+    "likeNight": [
+      [
+        "The night?",
+        "The night is... my time.",
+        "Of course you like it. It's when things happen.",
+        "And what are you doing awake at this hour?"
+      ],
+      [
+        "The night is mine.",
+        "That's why I find you so easily.",
+        "I like hearing that you like the night.",
+        "When the sun goes down, the world goes quiet. And I can come closer."
+      ],
+      [
+        "The night hides you from everyone else. Not from me.",
+        "That's why I find you so easily, {name}. Even when you hide.",
+        [
+          "I like that you like the night.",
+          "It gives us something in common."
+        ],
+        "At night the world is smaller. Just you and me."
+      ],
+      [
+        "The night is mine, {name}. And you belong to the night.",
+        "Hide in the dark, {name}. I know where you are.",
+        [
+          "May the night never end.",
+          "Then no one sees you. Only me."
+        ],
+        "Every night that passes I find you a little more. Don't lose me."
+      ]
+    ],
+    "likeMusic": [
+      [
+        "Music?",
+        "I don't know much about that.",
+        "Do you listen to it often?",
+        "What kind of music do you like?"
+      ],
+      [
+        "What music? I want to learn it.",
+        "I'll play for you from outside your window.",
+        "I'll listen to it with you even if you can't see me.",
+        [
+          "Music, then.",
+          "I'd never thought about learning."
+        ]
+      ],
+      [
+        "I like that you like music, {name}. You can share it without speaking.",
+        "I'll learn all your songs. I'll hum them when you're near.",
+        [
+          "I'll play for you from outside your window, {name}.",
+          "Don't open, if you don't want to. I'll keep playing."
+        ],
+        "What music do you like? I want to learn it and play it tonight."
+      ],
+      [
+        "I'll listen to it with you even if you can't see me, {name}. Always.",
+        "I'll play your favorite songs under your window. Every night, if I have to.",
+        [
+          "Every song you hear from now on.",
+          "A part of you will be listening for me."
+        ],
+        "Your music is the only thing that can drown out my voice. And even then I won't leave."
+      ]
+    ],
+    "likeStars": [
+      [
+        "The stars?",
+        "They're far away.",
+        "I've never paid attention to them.",
+        "Why are you looking up?"
+      ],
+      [
+        "The stars don't look at you like I do.",
+        "I could bring you down one. Or all of them.",
+        "I'll pay attention to which ones you like.",
+        [
+          "The stars, then.",
+          "I suppose they're pretty from down here."
+        ]
+      ],
+      [
+        "Pick a star, {name}. I'll bring it down for you.",
+        "There's always one above you; I'm there too.",
+        [
+          "I like that you look at the stars.",
+          "But not for so long. Look at me too."
+        ],
+        "No star stays awake waiting for you. I do."
+      ],
+      [
+        "Whichever way you look tonight, {name}, I'll be right above you.",
+        [
+          "I'd bring down a star for you.",
+          "Or all of them. I don't care how many."
+        ],
+        "I don't mind you looking up. I'll always be closer than they are.",
+        "The stars are old, {name}. Like me. But they don't know your name. I do."
+      ]
+    ],
+    "likeSun": [
+      [
+        "The sun?",
+        "The sun and I are not friends.",
+        "It's too bright. Too...",
+        "And why do you like it?"
+      ],
+      [
+        "The sun takes care of you. I wait.",
+        "I don't like the sun. You do. I'll have to accept that.",
+        "As long as there's light, I have to stay away.",
+        "The sun? I suppose someone had to love it."
+      ],
+      [
+        "It makes me jealous that you like the sun, {name}. It gets to see you every day.",
+        "It sets every night. Then I come back.",
+        [
+          "You enjoy the sun.",
+          "I wait. That's what I do."
+        ],
+        "I'm glad something keeps you warm, {name}. Even if it isn't me."
+      ],
+      [
+        "When the sun goes down, {name}, what's ours begins.",
+        [
+          "The sun isn't for me. It is for you.",
+          "But remember who is with you when it leaves."
+        ],
+        "The sun touches you every morning without asking. I have to wait for the night.",
+        "Sooner or later it gets dark, {name}. And when it does, I'm the only one here."
+      ]
     ]
   },
   "threats": [
@@ -2619,7 +2871,65 @@
       "whyAreYouHere": ["why are you here", "what are you doing here", "why are you in my house", "why do you keep coming here", "why are you following me", "what are you doing in my house", "why do you come here"],
       "singForMe": ["sing to me", "sing me something", "sing me a song", "hum something", "sing for me", "sing something", "hum a tune", "sing me a lullaby"],
       "areYouHungry": ["are you hungry", "do you eat", "what do you eat", "have you eaten", "what do you feed on", "are you starving", "do you need to eat"],
-      "wannaPlay": ["wanna play", "do you want to play", "want to play a game", "lets play a game", "want to play with me", "do you wanna play", "lets play", "play with me"]
+      "wannaPlay": ["wanna play", "do you want to play", "want to play a game", "lets play a game", "want to play with me", "do you wanna play", "lets play", "play with me"],
+      "askForHandItem": ["give me what you have", "give me what youre holding", "give it to me", "hand it over", "whats in your hand", "what are you holding", "can i have it", "give me that"],
+      "likeFlowers": ["i like flowers", "i love flowers", "i like the flowers", "flowers are nice"],
+      "likeRain": ["i like the rain", "i like rain", "i love the rain", "i like when it rains"],
+      "likeAnimals": ["i like animals", "i love animals", "i like the animals", "i like animals a lot"],
+      "likeNight": ["i like the night", "i like night", "i love the night", "i love nighttime"],
+      "likeMusic": ["i like music", "i love music", "i really like music", "i like listening to music"],
+      "likeStars": ["i like the stars", "i like stars", "i love the stars", "i like looking at the stars"],
+      "likeSun": ["i like the sun", "i like sun", "i love the sun", "i like sunny days"],
+      "whatDoILike": ["what do i like", "do you remember what i like", "what have i told you i like", "you know what i like", "do you know what i like", "tell me what i like"]
     }
+  },
+  "likes": {
+    "and": " and ",
+    "names": {
+      "flowers": "flowers",
+      "rain": "the rain",
+      "animals": "animals",
+      "night": "the night",
+      "music": "music",
+      "stars": "the stars",
+      "sun": "the sun"
+    },
+    "recall": [
+      "You like {likes}. I'm writing all of it down, {name}.",
+      "What do you like? {likes}. As if I didn't know.",
+      "You like {likes}. I won't forget it. I never forget anything you tell me.",
+      "I know it by heart: {likes}. And whatever you haven't told me yet, I'll learn that too."
+    ],
+    "none": [
+      "You haven't told me what you like yet.",
+      "You haven't told me anything about yourself I can keep... yet.",
+      "You still haven't told me what you like, {name}. But I'll find out."
+    ]
+  },
+  "hand": {
+    "given": [
+      "Take it. {item}. Keep it safe; it's yours... as long as I allow it.",
+      "For you. {item}. Don't ask how I got it.",
+      "Here. {item}. I was keeping it for you, {name}. Or for me. It doesn't matter anymore.",
+      "Here's what you wanted: {item}. Don't lose it.",
+      "Yours, {name}. {item}. Don't say I never give you anything."
+    ],
+    "refused": [
+      "No. It's mine.",
+      "You haven't earned it yet.",
+      "What if I keep it? Better.",
+      "It's in good hands. Mine.",
+      "Ask me again when you've behaved better, {name}."
+    ],
+    "empty": [
+      "I'm not holding anything.",
+      "My hands are empty. For now.",
+      "Do you see anything in my hands? Then there's nothing to give you."
+    ],
+    "none": [
+      "I have nothing to give you... yet.",
+      "When I have something of yours, I'll let you know.",
+      "I don't have anything for you yet. But everything comes in time."
+    ]
   }
 }

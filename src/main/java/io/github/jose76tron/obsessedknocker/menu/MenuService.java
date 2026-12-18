@@ -17,8 +17,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +39,13 @@ public final class MenuService {
 	private static final Map<UUID, Map<String, Long>> CHAT_BOND_AWARDED = new ConcurrentHashMap<>();
 	private static final long CHAT_BOND_COOLDOWN_TICKS = 24000L;
 
+	/** Chance (by bond tier 0..3) that the Knocker hands over the item it holds when asked. */
+	private static final double[] HAND_GIVE_CHANCE = {0.20, 0.40, 0.65, 0.85};
+	/** Player likes the Knocker can remember (player tag k_like_<topic>). */
+	private static final String[] LIKE_TOPICS = {"flowers", "rain", "animals", "night", "music", "stars", "sun"};
+	private static final String[] LIKE_CATEGORIES = {"likeFlowers", "likeRain", "likeAnimals", "likeNight", "likeMusic",
+			"likeStars", "likeSun"};
+
 	public static final String[] PAGE1_CATS = {null, "whoAreYou", "areYouWatching", "areYouReal", "whyMe", "howLong",
 			"whatDoYouWant", "findMe", "help"};
 	public static final String[] PAGE2_CATS = {null, null, "goAway", "notScared", "iKnow", "iLoveYou", "dontGo", "sorry",
@@ -44,9 +54,11 @@ public final class MenuService {
 			"comeCloser", "iSeeYou", "beenThinking", "needFood", "goingMining", "builtHouse"};
 	public static final String[] PAGE4_CATS = {null, null, "missedYou", "stayWithMe", "notYours", "youScareMe", "whatAreYou",
 			"doneBefore", "caughtYou", "pathetic", "whereDay", "tellTrue", "findVillage", "findCave"};
-	public static final String[] PAGE5_CATS = {null, "followMe", "areYouOkay", "areYouThere", "whatAreYouDoing",
+	public static final String[] PAGE5_CATS = {null, null, "followMe", "areYouOkay", "areYouThere", "whatAreYouDoing",
 			"stopFollowingMe", "dontLookAtMe", "waitForMe", "dontTouchMe", "goodNight", "goodMorning", "areYouAlone",
-			"doYouLikeMe", "whyAreYouHere", "singForMe", "areYouHungry", "wannaPlay"};
+			"doYouLikeMe", "whyAreYouHere", "singForMe", "areYouHungry", "wannaPlay", "askForHandItem"};
+	public static final String[] PAGE6_CATS = {null, "likeFlowers", "likeRain", "likeAnimals", "likeNight", "likeMusic",
+			"likeStars", "likeSun", "whatDoILike"};
 	public static final String[] EVENT_CATS = {"wereYouHuman", "whatDidTheyDo", "whyChooseYou", "whatHappenedAfter",
 			"rememberLooks", "rememberName"};
 
@@ -69,7 +81,7 @@ public final class MenuService {
 
 	public static void openMenu(ServerPlayer player, int page) {
 		refreshConversation(player);
-		page = Math.max(1, Math.min(5, page));
+		page = Math.max(1, Math.min(6, page));
 		STATES.put(player.getUUID(), new MenuState("main", page));
 		ModLanguage language = KnockerLang.of(player);
 		String title = Translations.text(language, "ui.menu_title");
@@ -193,9 +205,19 @@ public final class MenuService {
 			case 5 -> {
 				if (selection == 0) {
 					openMenu(player, 4);
+				} else if (selection == 1) {
+					openMenu(player, 6);
 				} else if (selection < PAGE5_CATS.length) {
 					STATES.remove(player.getUUID());
 					handleCategory(player, PAGE5_CATS[selection]);
+				}
+			}
+			case 6 -> {
+				if (selection == 0) {
+					openMenu(player, 5);
+				} else if (selection < PAGE6_CATS.length) {
+					STATES.remove(player.getUUID());
+					handleCategory(player, PAGE6_CATS[selection]);
 				}
 			}
 			default -> STATES.remove(player.getUUID());
@@ -216,16 +238,10 @@ public final class MenuService {
 	// ------------------------------------------------------------------ category handling
 
 	private static void sayEntry(ServerPlayer player, Dialogue.Entry entry, int tier, boolean fromChat) {
-		if (fromChat) {
-			BondManager.sayPrivate(player, entry.first(), tier, 0);
-			if (entry.second() != null) {
-				BondManager.sayPrivate(player, entry.second(), tier, 45);
-			}
-		} else if (entry.second() != null) {
-			BondManager.say(player, entry.first(), tier);
-			BondManager.sayDelayed(player, entry.second(), tier, 45);
-		} else {
-			BondManager.say(player, entry.first(), tier);
+		// Every dialogue reply is private to the player who asked (menu, chat or call), never broadcast.
+		BondManager.sayPrivate(player, entry.first(), tier, 0);
+		if (entry.second() != null) {
+			BondManager.sayPrivate(player, entry.second(), tier, 45);
 		}
 	}
 
@@ -298,13 +314,115 @@ public final class MenuService {
 		if (category.equals("iLoveYou")) {
 			player.addTag("k_said_iloveyou");
 		}
+		int likeTopic = likeTopicIndex(category);
+		if (likeTopic >= 0) {
+			// The Knocker remembers what the player likes (recalled by "¿Qué me gusta?").
+			player.addTag("k_like_" + LIKE_TOPICS[likeTopic]);
+		}
 
 		if (category.equals("findMe") || category.equals("help")) {
 			handleFindMeOrHelp(player, category.equals("findMe"));
 		}
+		if (category.equals("askForHandItem")) {
+			handleAskForHandItem(player, tier, fromChat);
+			awardBond(player, server, category, gain, fromChat);
+			return;
+		}
+		if (category.equals("whatDoILike")) {
+			handleWhatDoILike(player, tier, fromChat);
+			awardBond(player, server, category, gain, fromChat);
+			return;
+		}
 
 		sayEntry(player, Dialogue.pick(language, category, tier), tier, fromChat);
 		awardBond(player, server, category, gain, fromChat);
+	}
+
+	private static int likeTopicIndex(String category) {
+		for (int i = 0; i < LIKE_CATEGORIES.length; i++) {
+			if (LIKE_CATEGORIES[i].equals(category)) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** Sends a plain in-character Knocker line privately to the player who asked. */
+	private static void sayLine(ServerPlayer player, String line, int tier, boolean fromChat) {
+		BondManager.sayPrivate(player, line, tier, 0);
+	}
+
+	/**
+	 * "Dame lo que tienes" / "Hand it over": the Knocker decides whether to hand over the item
+	 * it holds in its main hand (the chance grows with the bond tier). Giving removes the item
+	 * from its hand and puts it in the player's inventory (or drops it at their feet).
+	 */
+	private static void handleAskForHandItem(ServerPlayer player, int tier, boolean fromChat) {
+		ModLanguage language = KnockerLang.of(player);
+		ServerLevel level = player.level();
+		KnockerEntity nearest = null;
+		KnockerEntity holder = null;
+		double nearestDist = Double.MAX_VALUE;
+		double holderDist = Double.MAX_VALUE;
+		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved())) {
+			double d = k.distanceToSqr(player);
+			if (d < nearestDist) {
+				nearestDist = d;
+				nearest = k;
+			}
+			if (!k.getMainHandItem().isEmpty() && d < holderDist) {
+				holderDist = d;
+				holder = k;
+			}
+		}
+		if (nearest == null) {
+			sayLine(player, Translations.pick(language, "hand.none"), tier, fromChat);
+			return;
+		}
+		if (holder == null) {
+			sayLine(player, Translations.pick(language, "hand.empty"), tier, fromChat);
+			return;
+		}
+		double chance = HAND_GIVE_CHANCE[Math.max(0, Math.min(3, tier))];
+		if (player.getRandom().nextDouble() < chance) {
+			ItemStack stack = holder.getMainHandItem().copy();
+			// Read the item name before giveItem(): adding it to the inventory can shrink the stack.
+			String itemName = stack.getHoverName().getString();
+			holder.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+			KnockerManager.giveItem(player, stack);
+			String line = Translations.pick(language, "hand.given").replace("{item}", itemName);
+			sayLine(player, line, tier, fromChat);
+		} else {
+			sayLine(player, Translations.pick(language, "hand.refused"), tier, fromChat);
+		}
+	}
+
+	/**
+	 * "¿Qué me gusta?" / "What do I like?": answers with the likes the player told the Knocker
+	 * before (k_like_* tags), or a line saying it has not been told yet.
+	 */
+	private static void handleWhatDoILike(ServerPlayer player, int tier, boolean fromChat) {
+		ModLanguage language = KnockerLang.of(player);
+		List<String> liked = new ArrayList<>();
+		for (String topic : LIKE_TOPICS) {
+			if (player.entityTags().contains("k_like_" + topic)) {
+				liked.add(Translations.text(language, "likes.names." + topic));
+			}
+		}
+		if (liked.isEmpty()) {
+			sayLine(player, Translations.pick(language, "likes.none"), tier, fromChat);
+			return;
+		}
+		String and = Translations.text(language, "likes.and");
+		StringBuilder joined = new StringBuilder();
+		for (int i = 0; i < liked.size(); i++) {
+			if (i > 0) {
+				joined.append(i == liked.size() - 1 ? and : ", ");
+			}
+			joined.append(liked.get(i));
+		}
+		String line = Translations.pick(language, "likes.recall").replace("{likes}", joined.toString());
+		sayLine(player, line, tier, fromChat);
 	}
 
 	/**

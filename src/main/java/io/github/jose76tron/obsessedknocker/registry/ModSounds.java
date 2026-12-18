@@ -19,6 +19,7 @@ public final class ModSounds {
 	public static final SoundEvent KNOCKER_WHISTLE = register("knocker.whistle");
 	public static final SoundEvent KNOCKER_SOUNDDOOR = register("knocker.sounddoor");
 	public static final SoundEvent KNOCKER_SOUNDWINDOW = register("knocker.soundwindow");
+	public static final SoundEvent KNOCKER_MUSIC = register("knocker.music");
 
 	private ModSounds() {
 	}

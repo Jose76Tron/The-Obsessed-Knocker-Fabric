@@ -37,7 +37,7 @@ public class KnockerScreen extends Screen {
 		if (count == 0) {
 			return;
 		}
-		int columns = count > 10 && this.width >= 340 ? 2 : 1;
+		int columns = count > 8 && this.width >= 340 ? 2 : 1;
 		int rows = (count + columns - 1) / columns;
 		int buttonHeight = count > 14 ? 15 : 20;
 		int gap = count > 14 ? 1 : 3;
