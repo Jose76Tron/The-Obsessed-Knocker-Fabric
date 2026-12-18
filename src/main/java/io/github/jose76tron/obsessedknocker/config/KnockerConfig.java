@@ -22,6 +22,12 @@ public final class KnockerConfig {
 	private static final String KEY_VISIT_DURATION_SECONDS = "visit_duration_seconds";
 	private static final String KEY_JUMPSCARE_ENABLED = "jumpscare_enabled";
 	private static final String KEY_JUMPSCARE_COOLDOWN_SECONDS = "jumpscare_cooldown_seconds";
+	private static final String KEY_DAY_STALK_ENABLED = "day_stalk_enabled";
+	private static final String KEY_DAY_STALK_CHANCE_PER_DAY = "day_stalk_chance_per_day";
+	private static final String KEY_DAY_STALK_MIN_DAYS_BETWEEN = "day_stalk_min_days_between";
+	private static final String KEY_DAY_STALK_EXTRA_RANDOM_DAYS = "day_stalk_extra_random_days";
+	private static final String KEY_DAY_STALK_DURATION_SECONDS = "day_stalk_duration_seconds";
+	private static final String KEY_NIGHT_CHANCE_AFTER_DAY_STALK = "night_chance_after_day_stalk";
 
 	private static final boolean DEFAULT_ALLOW_NATURAL_SPAWN = true;
 	private static final double DEFAULT_SPAWN_CHANCE_PER_NIGHT = 0.25;
@@ -30,6 +36,12 @@ public final class KnockerConfig {
 	private static final int DEFAULT_VISIT_DURATION_SECONDS = 180;
 	private static final boolean DEFAULT_JUMPSCARE_ENABLED = true;
 	private static final int DEFAULT_JUMPSCARE_COOLDOWN_SECONDS = 1200;
+	private static final boolean DEFAULT_DAY_STALK_ENABLED = true;
+	private static final double DEFAULT_DAY_STALK_CHANCE_PER_DAY = 0.12;
+	private static final int DEFAULT_DAY_STALK_MIN_DAYS_BETWEEN = 3;
+	private static final int DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS = 4;
+	private static final int DEFAULT_DAY_STALK_DURATION_SECONDS = 120;
+	private static final double DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK = 0.90;
 
 	private static final double SPAWN_CHANCE_MIN = 0.0;
 	private static final double SPAWN_CHANCE_MAX = 1.0;
@@ -41,6 +53,16 @@ public final class KnockerConfig {
 	private static final int VISIT_DURATION_MAX = 900;
 	private static final int JUMPSCARE_COOLDOWN_MIN = 0;
 	private static final int JUMPSCARE_COOLDOWN_MAX = 7200;
+	private static final double DAY_STALK_CHANCE_MIN = 0.0;
+	private static final double DAY_STALK_CHANCE_MAX = 1.0;
+	private static final int DAY_STALK_MIN_DAYS_MIN = 1;
+	private static final int DAY_STALK_MIN_DAYS_MAX = 30;
+	private static final int DAY_STALK_EXTRA_DAYS_MIN = 0;
+	private static final int DAY_STALK_EXTRA_DAYS_MAX = 30;
+	private static final int DAY_STALK_DURATION_MIN = 5;
+	private static final int DAY_STALK_DURATION_MAX = 600;
+	private static final double NIGHT_CHANCE_AFTER_DAY_STALK_MIN = 0.0;
+	private static final double NIGHT_CHANCE_AFTER_DAY_STALK_MAX = 1.0;
 
 	private static volatile boolean allowNaturalSpawn = DEFAULT_ALLOW_NATURAL_SPAWN;
 	private static volatile double spawnChancePerNight = DEFAULT_SPAWN_CHANCE_PER_NIGHT;
@@ -49,6 +71,12 @@ public final class KnockerConfig {
 	private static volatile int visitDurationSeconds = DEFAULT_VISIT_DURATION_SECONDS;
 	private static volatile boolean jumpscareEnabled = DEFAULT_JUMPSCARE_ENABLED;
 	private static volatile int jumpscareCooldownSeconds = DEFAULT_JUMPSCARE_COOLDOWN_SECONDS;
+	private static volatile boolean dayStalkEnabled = DEFAULT_DAY_STALK_ENABLED;
+	private static volatile double dayStalkChancePerDay = DEFAULT_DAY_STALK_CHANCE_PER_DAY;
+	private static volatile int dayStalkMinDaysBetween = DEFAULT_DAY_STALK_MIN_DAYS_BETWEEN;
+	private static volatile int dayStalkExtraRandomDays = DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS;
+	private static volatile int dayStalkDurationSeconds = DEFAULT_DAY_STALK_DURATION_SECONDS;
+	private static volatile double nightChanceAfterDayStalk = DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK;
 
 	private KnockerConfig() {
 	}
@@ -61,6 +89,12 @@ public final class KnockerConfig {
 		visitDurationSeconds = DEFAULT_VISIT_DURATION_SECONDS;
 		jumpscareEnabled = DEFAULT_JUMPSCARE_ENABLED;
 		jumpscareCooldownSeconds = DEFAULT_JUMPSCARE_COOLDOWN_SECONDS;
+		dayStalkEnabled = DEFAULT_DAY_STALK_ENABLED;
+		dayStalkChancePerDay = DEFAULT_DAY_STALK_CHANCE_PER_DAY;
+		dayStalkMinDaysBetween = DEFAULT_DAY_STALK_MIN_DAYS_BETWEEN;
+		dayStalkExtraRandomDays = DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS;
+		dayStalkDurationSeconds = DEFAULT_DAY_STALK_DURATION_SECONDS;
+		nightChanceAfterDayStalk = DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK;
 	}
 
 	public static synchronized void load(JsonObject root, Path source) {
@@ -81,6 +115,17 @@ public final class KnockerConfig {
 		jumpscareEnabled = readBoolean(root, KEY_JUMPSCARE_ENABLED, DEFAULT_JUMPSCARE_ENABLED, source);
 		jumpscareCooldownSeconds = readInt(root, KEY_JUMPSCARE_COOLDOWN_SECONDS, DEFAULT_JUMPSCARE_COOLDOWN_SECONDS,
 				JUMPSCARE_COOLDOWN_MIN, JUMPSCARE_COOLDOWN_MAX, source);
+		dayStalkEnabled = readBoolean(root, KEY_DAY_STALK_ENABLED, DEFAULT_DAY_STALK_ENABLED, source);
+		dayStalkChancePerDay = readDouble(root, KEY_DAY_STALK_CHANCE_PER_DAY, DEFAULT_DAY_STALK_CHANCE_PER_DAY,
+				DAY_STALK_CHANCE_MIN, DAY_STALK_CHANCE_MAX, source);
+		dayStalkMinDaysBetween = readInt(root, KEY_DAY_STALK_MIN_DAYS_BETWEEN, DEFAULT_DAY_STALK_MIN_DAYS_BETWEEN,
+				DAY_STALK_MIN_DAYS_MIN, DAY_STALK_MIN_DAYS_MAX, source);
+		dayStalkExtraRandomDays = readInt(root, KEY_DAY_STALK_EXTRA_RANDOM_DAYS, DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS,
+				DAY_STALK_EXTRA_DAYS_MIN, DAY_STALK_EXTRA_DAYS_MAX, source);
+		dayStalkDurationSeconds = readInt(root, KEY_DAY_STALK_DURATION_SECONDS, DEFAULT_DAY_STALK_DURATION_SECONDS,
+				DAY_STALK_DURATION_MIN, DAY_STALK_DURATION_MAX, source);
+		nightChanceAfterDayStalk = readDouble(root, KEY_NIGHT_CHANCE_AFTER_DAY_STALK, DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK,
+				NIGHT_CHANCE_AFTER_DAY_STALK_MIN, NIGHT_CHANCE_AFTER_DAY_STALK_MAX, source);
 	}
 
 	/** Complete template (language + every gameplay key) used when creating the config file. */
@@ -94,6 +139,12 @@ public final class KnockerConfig {
 		json.addProperty(KEY_VISIT_DURATION_SECONDS, DEFAULT_VISIT_DURATION_SECONDS);
 		json.addProperty(KEY_JUMPSCARE_ENABLED, DEFAULT_JUMPSCARE_ENABLED);
 		json.addProperty(KEY_JUMPSCARE_COOLDOWN_SECONDS, DEFAULT_JUMPSCARE_COOLDOWN_SECONDS);
+		json.addProperty(KEY_DAY_STALK_ENABLED, DEFAULT_DAY_STALK_ENABLED);
+		json.addProperty(KEY_DAY_STALK_CHANCE_PER_DAY, DEFAULT_DAY_STALK_CHANCE_PER_DAY);
+		json.addProperty(KEY_DAY_STALK_MIN_DAYS_BETWEEN, DEFAULT_DAY_STALK_MIN_DAYS_BETWEEN);
+		json.addProperty(KEY_DAY_STALK_EXTRA_RANDOM_DAYS, DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS);
+		json.addProperty(KEY_DAY_STALK_DURATION_SECONDS, DEFAULT_DAY_STALK_DURATION_SECONDS);
+		json.addProperty(KEY_NIGHT_CHANCE_AFTER_DAY_STALK, DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK);
 		return json;
 	}
 
@@ -135,6 +186,41 @@ public final class KnockerConfig {
 
 	public static int maxGapNights() {
 		return 1 + minNightsBetweenVisits + extraRandomNights;
+	}
+
+	// ------------------------------------------------------------------ daytime stalking
+
+	public static boolean dayStalkEnabled() {
+		return dayStalkEnabled;
+	}
+
+	public static double dayStalkChancePerDay() {
+		return dayStalkChancePerDay;
+	}
+
+	public static int dayStalkMinDaysBetween() {
+		return dayStalkMinDaysBetween;
+	}
+
+	public static int dayStalkExtraRandomDays() {
+		return dayStalkExtraRandomDays;
+	}
+
+	public static int dayStalkDurationSeconds() {
+		return dayStalkDurationSeconds;
+	}
+
+	public static int dayStalkDurationTicks() {
+		return dayStalkDurationSeconds * 20;
+	}
+
+	/** Chance of a night visit on a night preceded by a day stalk (ignores the rest). */
+	public static double nightChanceAfterDayStalk() {
+		return nightChanceAfterDayStalk;
+	}
+
+	public static int maxDayGapDays() {
+		return 1 + dayStalkMinDaysBetween + dayStalkExtraRandomDays;
 	}
 
 	// ------------------------------------------------------------------ tolerant readers

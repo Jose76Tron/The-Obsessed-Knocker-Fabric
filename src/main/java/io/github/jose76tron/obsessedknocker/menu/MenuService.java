@@ -3,6 +3,7 @@ package io.github.jose76tron.obsessedknocker.menu;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
 import io.github.jose76tron.obsessedknocker.entity.KnockerEntity;
 import io.github.jose76tron.obsessedknocker.game.KnockerManager;
+import io.github.jose76tron.obsessedknocker.game.KnockerVisitManager;
 import io.github.jose76tron.obsessedknocker.i18n.KnockerLang;
 import io.github.jose76tron.obsessedknocker.i18n.ModLanguage;
 import io.github.jose76tron.obsessedknocker.i18n.Translations;
@@ -31,16 +32,19 @@ public final class MenuService {
 	}
 
 	private static final Map<UUID, MenuState> STATES = new ConcurrentHashMap<>();
+	/** Chat-only bond anti-farming: player -> (category -> server tick of the last chat bond award). */
+	private static final Map<UUID, Map<String, Long>> CHAT_BOND_AWARDED = new ConcurrentHashMap<>();
+	private static final long CHAT_BOND_COOLDOWN_TICKS = 24000L;
 
-	private static final String[] PAGE1_CATS = {null, "whoAreYou", "areYouWatching", "areYouReal", "whyMe", "howLong",
+	public static final String[] PAGE1_CATS = {null, "whoAreYou", "areYouWatching", "areYouReal", "whyMe", "howLong",
 			"whatDoYouWant", "findMe", "help"};
-	private static final String[] PAGE2_CATS = {null, null, "goAway", "notScared", "iKnow", "iLoveYou", "dontGo", "sorry",
+	public static final String[] PAGE2_CATS = {null, null, "goAway", "notScared", "iKnow", "iLoveYou", "dontGo", "sorry",
 			"hello", "goodbye", "youreNotReal", "doYouSleep", "areYouFollowing", "thankYou", "yes", "no", "iMissYou", "proveIt"};
-	private static final String[] PAGE3_CATS = {null, null, "silence", "pleaseLeave", "iCanHearYou", "stopWatching",
+	public static final String[] PAGE3_CATS = {null, null, "silence", "pleaseLeave", "iCanHearYou", "stopWatching",
 			"comeCloser", "iSeeYou", "beenThinking", "needFood", "goingMining", "builtHouse"};
-	private static final String[] PAGE4_CATS = {null, "missedYou", "stayWithMe", "notYours", "youScareMe", "whatAreYou",
+	public static final String[] PAGE4_CATS = {null, "missedYou", "stayWithMe", "notYours", "youScareMe", "whatAreYou",
 			"doneBefore", "caughtYou", "pathetic", "whereDay", "tellTrue", "findVillage", "findCave"};
-	private static final String[] EVENT_CATS = {"wereYouHuman", "whatDidTheyDo", "whyChooseYou", "whatHappenedAfter",
+	public static final String[] EVENT_CATS = {"wereYouHuman", "whatDidTheyDo", "whyChooseYou", "whatHappenedAfter",
 			"rememberLooks", "rememberName"};
 
 	private MenuService() {
@@ -55,11 +59,13 @@ public final class MenuService {
 
 	public static void clearPlayer(UUID uuid) {
 		STATES.remove(uuid);
+		CHAT_BOND_AWARDED.remove(uuid);
 	}
 
 	// ------------------------------------------------------------------ main menu
 
 	public static void openMenu(ServerPlayer player, int page) {
+		refreshConversation(player);
 		page = Math.max(1, Math.min(4, page));
 		STATES.put(player.getUUID(), new MenuState("main", page));
 		ModLanguage language = KnockerLang.of(player);
@@ -195,8 +201,13 @@ public final class MenuService {
 
 	// ------------------------------------------------------------------ category handling
 
-	private static void sayEntry(ServerPlayer player, Dialogue.Entry entry, int tier) {
-		if (entry.second() != null) {
+	private static void sayEntry(ServerPlayer player, Dialogue.Entry entry, int tier, boolean fromChat) {
+		if (fromChat) {
+			BondManager.sayPrivate(player, entry.first(), tier, 0);
+			if (entry.second() != null) {
+				BondManager.sayPrivate(player, entry.second(), tier, 45);
+			}
+		} else if (entry.second() != null) {
 			BondManager.say(player, entry.first(), tier);
 			BondManager.sayDelayed(player, entry.second(), tier, 45);
 		} else {
@@ -204,7 +215,37 @@ public final class MenuService {
 		}
 	}
 
+	/**
+	 * Adds the bond gain of a category. In chat mode each category can only award bond once per
+	 * player every {@link #CHAT_BOND_COOLDOWN_TICKS} server ticks; the menu always awards it.
+	 */
+	private static void awardBond(ServerPlayer player, MinecraftServer server, String category, int gain, boolean fromChat) {
+		if (gain <= 0) {
+			return;
+		}
+		if (!fromChat) {
+			BondManager.addBond(player, gain);
+			return;
+		}
+		long now = server.getTickCount();
+		Map<String, Long> awarded = CHAT_BOND_AWARDED.computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>());
+		Long last = awarded.get(category);
+		if (last != null && now - last < CHAT_BOND_COOLDOWN_TICKS) {
+			return;
+		}
+		awarded.put(category, now);
+		BondManager.addBond(player, gain);
+	}
+
 	public static void handleCategory(ServerPlayer player, String category) {
+		handleCategoryInternal(player, category, false);
+	}
+
+	public static void handleChatCategory(ServerPlayer player, String category) {
+		handleCategoryInternal(player, category, true);
+	}
+
+	private static void handleCategoryInternal(ServerPlayer player, String category, boolean fromChat) {
 		if (category == null) {
 			return;
 		}
@@ -212,6 +253,7 @@ public final class MenuService {
 		if (server == null) {
 			return;
 		}
+		refreshConversation(player);
 		ModLanguage language = KnockerLang.of(player);
 		int bond = BondManager.getBond(server, player);
 		int tier = BondManager.getTier(bond);
@@ -221,10 +263,8 @@ public final class MenuService {
 		if (!category.equals("goAway") && !category.equals("pleaseLeave") && !category.equals("sorry")
 				&& player.entityTags().contains("k_said_goaway")) {
 			player.removeTag("k_said_goaway");
-			sayEntry(player, Dialogue.pick(language, "rememberGoAway", tier), tier);
-			if (gain > 0) {
-				BondManager.addBond(player, gain);
-			}
+			sayEntry(player, Dialogue.pick(language, "rememberGoAway", tier), tier, fromChat);
+			awardBond(player, server, category, gain, fromChat);
 			return;
 		}
 
@@ -232,10 +272,8 @@ public final class MenuService {
 		if (!category.equals("iLoveYou") && player.entityTags().contains("k_said_iloveyou")) {
 			player.removeTag("k_said_iloveyou");
 			if (Math.random() < 0.40) {
-				sayEntry(player, Dialogue.pick(language, "rememberILoveYou", tier), tier);
-				if (gain > 0) {
-					BondManager.addBond(player, gain);
-				}
+				sayEntry(player, Dialogue.pick(language, "rememberILoveYou", tier), tier, fromChat);
+				awardBond(player, server, category, gain, fromChat);
 				return;
 			}
 		}
@@ -251,10 +289,47 @@ public final class MenuService {
 			handleFindMeOrHelp(player, category.equals("findMe"));
 		}
 
-		sayEntry(player, Dialogue.pick(language, category, tier), tier);
-		if (gain > 0) {
-			BondManager.addBond(player, gain);
+		sayEntry(player, Dialogue.pick(language, category, tier), tier, fromChat);
+		awardBond(player, server, category, gain, fromChat);
+	}
+
+	/**
+	 * Refreshes (or starts) the private conversation window of the nearest non-natural Knocker
+	 * (bypass) within 12 blocks of the player. Never throws.
+	 */
+	public static void refreshConversation(ServerPlayer player) {
+		try {
+			if (player == null) {
+				return;
+			}
+			ServerLevel level = player.level();
+			if (level == null) {
+				return;
+			}
+			KnockerEntity nearest = null;
+			double best = 12.0 * 12.0;
+			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER,
+					e -> e.isAlive() && !e.isRemoved() && !KnockerVisitManager.isNaturalVisit(e))) {
+				double d = k.distanceToSqr(player);
+				if (d <= best) {
+					best = d;
+					nearest = k;
+				}
+			}
+			if (nearest != null) {
+				nearest.beginConversation(player, KnockerEntity.CONVERSATION_TICKS);
+			}
+		} catch (Exception ignored) {
 		}
+	}
+
+	private static KnockerEntity findNaturalVisit(ServerLevel level) {
+		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved())) {
+			if (KnockerVisitManager.isNaturalVisit(k)) {
+				return k;
+			}
+		}
+		return null;
 	}
 
 	private static void handleFindMeOrHelp(ServerPlayer player, boolean findMe) {
@@ -268,6 +343,26 @@ public final class MenuService {
 		int y = (int) Math.round(player.getY());
 		int z = (int) Math.round(player.getZ()) + offset;
 		Vec3 safe = KnockerUtil.findSafeSpot(level, x, y, z);
+
+		// Calling the Knocker interrupts a natural visit in the same level: it becomes a bypass silently.
+		KnockerEntity natural = findNaturalVisit(level);
+		if (natural != null) {
+			KnockerVisitManager.onCalled(natural);
+			natural.calmDown();
+			if (KnockerUtil.teleportAndFace(natural, safe.x, safe.y, safe.z, player.getEyePosition())) {
+				natural.setDeltaMovement(Vec3.ZERO);
+				natural.resetFallDistance();
+			}
+			if (findMe) {
+				natural.beginConversation(player, KnockerEntity.CONVERSATION_TICKS);
+			} else {
+				// Immediate guardian mode: the converted entity is already teleported beside the
+				// player, so it must not fall back to STALK (and blink away) for a few ticks.
+				natural.enterGuardian(400);
+			}
+			return;
+		}
+
 		KnockerEntity existing = KnockerManager.findAnyKnocker(server);
 		if (existing == null) {
 			BlockPos spawnPos = BlockPos.containing(safe.x, safe.y, safe.z);
@@ -275,7 +370,9 @@ public final class MenuService {
 			if (spawned != null) {
 				spawned.addTag("bypass");
 				spawned.setPersistenceRequired();
-				if (!findMe) {
+				if (findMe) {
+					spawned.beginConversation(player, KnockerEntity.CONVERSATION_TICKS);
+				} else {
 					int delay = 5;
 					KnockerScheduler.run(server.getTickCount(), delay, () -> {
 						if (spawned.isAlive() && !spawned.isRemoved()) {
@@ -285,10 +382,20 @@ public final class MenuService {
 				}
 			}
 		} else {
-			if (existing.level() == level) {
-				KnockerUtil.teleportAndFace(existing, safe.x, safe.y, safe.z, player.getEyePosition());
+			if (KnockerVisitManager.isNaturalVisit(existing)) {
+				// e.g. a natural visit in another level/dimension: convert it to bypass first.
+				KnockerVisitManager.onCalled(existing);
+				existing.calmDown();
 			}
-			if (!findMe) {
+			if (existing.level() == level) {
+				if (KnockerUtil.teleportAndFace(existing, safe.x, safe.y, safe.z, player.getEyePosition())) {
+					existing.setDeltaMovement(Vec3.ZERO);
+					existing.resetFallDistance();
+				}
+			}
+			if (findMe) {
+				existing.beginConversation(player, KnockerEntity.CONVERSATION_TICKS);
+			} else {
 				existing.enterGuardian(400);
 			}
 		}

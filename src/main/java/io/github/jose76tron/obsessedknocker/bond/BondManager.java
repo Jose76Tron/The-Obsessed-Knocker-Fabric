@@ -130,6 +130,31 @@ public final class BondManager {
 		});
 	}
 
+	/**
+	 * Sends a Knocker chat line only to the given player (used by private chat replies).
+	 */
+	public static void sayPrivate(ServerPlayer player, String message, int tier) {
+		sayPrivate(player, message, tier, 0);
+	}
+
+	public static void sayPrivate(ServerPlayer player, String message, int tier, int delayTicks) {
+		if (player == null) {
+			return;
+		}
+		MinecraftServer server = player.level().getServer();
+		if (server == null) {
+			return;
+		}
+		String line = message.replace("{name}", player.getScoreboardName());
+		String text = PREFIX + color(tier) + line;
+		KnockerScheduler.run(server.getTickCount(), delayTicks <= 0 ? 0 : delayTicks, () -> {
+			try {
+				player.sendSystemMessage(Component.literal(text));
+			} catch (Exception ignored) {
+			}
+		});
+	}
+
 	public static void sayNow(ServerPlayer player, String text) {
 		player.sendSystemMessage(Component.literal(text));
 	}

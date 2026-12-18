@@ -29,27 +29,40 @@ import java.util.List;
  * Rare natural-visit planner and visit lifecycle.
  *
  * A natural visit is a Knocker tagged {@link #TAG_VISIT} that is not tagged {@link #TAG_BYPASS}.
- * Natural Knockers have a per-tick time budget, vanish at dawn or when they leave the overworld,
- * and are discarded silently (no loot, no death drops) when the visit ends.
+ * Natural visits are either nocturnal ({@link #beginNaturalVisit}) or daytime stalks
+ * ({@link #beginDayVisit}, additionally tagged {@link #TAG_DAY_VISIT}). Natural Knockers have a
+ * per-tick time budget, vanish at dawn (night visits) or dusk (day visits) or when they leave the
+ * overworld, and are discarded silently (no loot, no death drops) when the visit ends.
  *
  * Planner state is persisted in the scoreboard under the fake holder {@code #knocker}:
- * {@code ok_last_night} (last night evaluated), {@code ok_last_visit} (night of the last visit)
- * and {@code ok_next_night} (first night allowed to roll again).
+ * night state {@code ok_last_night} (last night evaluated), {@code ok_last_visit} (night of the
+ * last visit) and {@code ok_next_night} (first night allowed to roll again); day state
+ * {@code ok_last_day} (last day evaluated), {@code ok_next_day} (first day allowed to roll again)
+ * and {@code ok_day_stalk} (day of the last day stalk, which warns the following night).
  */
 public final class KnockerVisitManager {
 	public static final String TAG_VISIT = "ok_visit";
 	public static final String TAG_BYPASS = "bypass";
+	public static final String TAG_DAY_VISIT = "ok_day_visit";
 
 	private static final String STATE_HOLDER = "#knocker";
 	private static final String OBJECTIVE_LAST_NIGHT = "ok_last_night";
 	private static final String OBJECTIVE_LAST_VISIT = "ok_last_visit";
 	private static final String OBJECTIVE_NEXT_NIGHT = "ok_next_night";
+	private static final String OBJECTIVE_LAST_DAY = "ok_last_day";
+	private static final String OBJECTIVE_NEXT_DAY = "ok_next_day";
+	private static final String OBJECTIVE_DAY_STALK = "ok_day_stalk";
 
 	private static final int NIGHT_START_TOD = 13000;
 	private static final int NIGHT_END_TOD = 23000;
 	private static final long DAWN_START_TOD = 12000L;
 	private static final long FIRST_NIGHT = 2L;
 	private static final int DEFAULT_NEXT_ALLOWED_NIGHT = 2;
+	private static final int DAY_START_TOD = 1000;
+	private static final int DAY_END_TOD = 9000;
+	private static final int DAY_VISIT_END_TOD = 12000;
+	private static final long FIRST_DAY = 2L;
+	private static final int DEFAULT_NEXT_ALLOWED_DAY = 2;
 
 	private static final double SPAWN_MIN_DISTANCE = 44.0;
 	private static final double SPAWN_MAX_DISTANCE = 64.0;
@@ -60,7 +73,7 @@ public final class KnockerVisitManager {
 	private static final int ANGLE_RETRIES = 8;
 
 	public enum VisitEndReason {
-		TIME_BUDGET, DAWN, SCARED, AI_FINISHED, LEFT_OVERWORLD
+		TIME_BUDGET, DAWN, DUSK, SCARED, AI_FINISHED, LEFT_OVERWORLD, CALLED
 	}
 
 	private KnockerVisitManager() {
@@ -74,11 +87,34 @@ public final class KnockerVisitManager {
 				&& k.entityTags().contains(TAG_VISIT) && !k.entityTags().contains(TAG_BYPASS);
 	}
 
+	/** A daytime natural visit: natural visit additionally tagged ok_day_visit. */
+	public static boolean isDayVisit(KnockerEntity k) {
+		return isNaturalVisit(k) && k.entityTags().contains(TAG_DAY_VISIT);
+	}
+
+	/** A nocturnal natural visit: natural visit without the ok_day_visit tag. */
+	public static boolean isNightVisit(KnockerEntity k) {
+		return isNaturalVisit(k) && !k.entityTags().contains(TAG_DAY_VISIT);
+	}
+
+	/** Starts a nocturnal natural visit. */
 	public static void beginNaturalVisit(KnockerEntity k, int visitTicks) {
 		if (k == null) {
 			return;
 		}
 		k.addTag(TAG_VISIT);
+		k.removeTag(TAG_BYPASS);
+		k.removeTag(TAG_DAY_VISIT);
+		k.setVisitTicksRemaining(visitTicks);
+	}
+
+	/** Starts a daytime natural visit (day stalk). */
+	public static void beginDayVisit(KnockerEntity k, int visitTicks) {
+		if (k == null) {
+			return;
+		}
+		k.addTag(TAG_VISIT);
+		k.addTag(TAG_DAY_VISIT);
 		k.removeTag(TAG_BYPASS);
 		k.setVisitTicksRemaining(visitTicks);
 	}
@@ -97,7 +133,13 @@ public final class KnockerVisitManager {
 		}
 		long clock = KnockerUtil.absoluteTime(level);
 		long tod = Math.floorMod(clock, 24000L);
-		if (tod >= NIGHT_END_TOD || tod < DAWN_START_TOD) {
+		if (isDayVisit(k)) {
+			// Daytime visits end at dusk; the nocturnal dawn rule does not apply to them.
+			if (tod < DAY_START_TOD || tod >= DAY_VISIT_END_TOD) {
+				onVisitEnded(k, VisitEndReason.DUSK);
+				return true;
+			}
+		} else if (tod >= NIGHT_END_TOD || tod < DAWN_START_TOD) {
 			onVisitEnded(k, VisitEndReason.DAWN);
 			return true;
 		}
@@ -116,9 +158,14 @@ public final class KnockerVisitManager {
 
 	/**
 	 * Ends a natural visit. Idempotent; bypass or non-visit Knockers are never touched.
+	 * {@link VisitEndReason#CALLED} converts the visit into a bypass Knocker instead of discarding it.
 	 */
 	public static void onVisitEnded(KnockerEntity k, VisitEndReason reason) {
 		if (k == null || reason == null) {
+			return;
+		}
+		if (reason == VisitEndReason.CALLED) {
+			onCalled(k);
 			return;
 		}
 		if (!isNaturalVisit(k)) {
@@ -132,6 +179,22 @@ public final class KnockerVisitManager {
 		k.discardSilently();
 	}
 
+	/**
+	 * A named action (Find me / Help) claimed the visit: turn the natural visit into a bypass
+	 * Knocker without discarding the entity, so the caller keeps full control of it.
+	 */
+	public static void onCalled(KnockerEntity k) {
+		if (!isNaturalVisit(k)) {
+			return;
+		}
+		long night = currentNight(k);
+		ObsessedKnocker.LOGGER.info("Natural Knocker visit ended: CALLED at night {}", night);
+		k.removeTag(TAG_VISIT);
+		k.removeTag(TAG_DAY_VISIT);
+		k.addTag(TAG_BYPASS);
+		k.setVisitTicksRemaining(-1);
+	}
+
 	private static long currentNight(KnockerEntity k) {
 		if (k.level() instanceof ServerLevel level && level.getServer() != null) {
 			return Math.floorDiv(KnockerUtil.absoluteTime(level), 24000L);
@@ -139,13 +202,18 @@ public final class KnockerVisitManager {
 		return -1L;
 	}
 
-	// ------------------------------------------------------------------ nightly planner
+	// ------------------------------------------------------------------ planner
 
 	/** Called every second (20 ticks) from {@code KnockerManager.onServerTick}. */
 	public static void tickPlanner(MinecraftServer server) {
 		if (server == null || !KnockerConfig.allowNaturalSpawn()) {
 			return;
 		}
+		tickNightPlanner(server);
+		tickDayPlanner(server);
+	}
+
+	private static void tickNightPlanner(MinecraftServer server) {
 		ServerLevel overworld = server.overworld();
 		long clock = KnockerUtil.absoluteTime(overworld);
 		long tod = Math.floorMod(clock, 24000L);
@@ -163,6 +231,9 @@ public final class KnockerVisitManager {
 		int lastEval = readScore(scoreboard, state, OBJECTIVE_LAST_NIGHT, -1);
 		int nextAllowed = readScore(scoreboard, state, OBJECTIVE_NEXT_NIGHT, DEFAULT_NEXT_ALLOWED_NIGHT);
 		int lastVisit = readScore(scoreboard, state, OBJECTIVE_LAST_VISIT, -1);
+		int dayStalk = readScore(scoreboard, state, OBJECTIVE_DAY_STALK, -1);
+		// A day stalk on this cycle warns the night: ignore the rest and roll with a higher chance.
+		boolean warned = dayStalk == night;
 
 		// Tolerate the world clock jumping backwards (e.g. /time set).
 		long maxAllowed = (long) night + KnockerConfig.maxGapNights();
@@ -184,7 +255,8 @@ public final class KnockerVisitManager {
 		writeScore(scoreboard, state, OBJECTIVE_LAST_NIGHT, night);
 
 		// Cooldown: minimum rest nights plus the random extra nights from the last visit.
-		if (night < nextAllowed) {
+		// A night warned by a day stalk ignores the rest.
+		if (!warned && night < nextAllowed) {
 			return;
 		}
 
@@ -201,7 +273,8 @@ public final class KnockerVisitManager {
 			return;
 		}
 		RandomSource random = overworld.getRandom();
-		if (random.nextDouble() >= KnockerConfig.spawnChancePerNight()) {
+		double chance = warned ? KnockerConfig.nightChanceAfterDayStalk() : KnockerConfig.spawnChancePerNight();
+		if (random.nextDouble() >= chance) {
 			return;
 		}
 
@@ -216,7 +289,83 @@ public final class KnockerVisitManager {
 		int nextAllowedNight = (int) Math.min(Integer.MAX_VALUE, (long) night + 1L + rest);
 		writeScore(scoreboard, state, OBJECTIVE_LAST_VISIT, night);
 		writeScore(scoreboard, state, OBJECTIVE_NEXT_NIGHT, nextAllowedNight);
-		ObsessedKnocker.LOGGER.info("Natural Knocker visit started at night {} (next allowed night {})", night, nextAllowedNight);
+		ObsessedKnocker.LOGGER.info("Natural Knocker visit started at night {} (next allowed night {}){}",
+				night, nextAllowedNight, warned ? " [day-stalk warning]" : "");
+	}
+
+	private static void tickDayPlanner(MinecraftServer server) {
+		if (!KnockerConfig.dayStalkEnabled()) {
+			return;
+		}
+		ServerLevel overworld = server.overworld();
+		long clock = KnockerUtil.absoluteTime(overworld);
+		long tod = Math.floorMod(clock, 24000L);
+		if (tod < DAY_START_TOD || tod >= DAY_END_TOD) {
+			return;
+		}
+		long dayL = Math.floorDiv(clock, 24000L);
+		if (dayL < FIRST_DAY) {
+			return;
+		}
+		int day = (int) Math.max(0L, Math.min((long) Integer.MAX_VALUE, dayL));
+
+		Scoreboard scoreboard = server.getScoreboard();
+		ScoreHolder state = ScoreHolder.forNameOnly(STATE_HOLDER);
+		int lastEvalDay = readScore(scoreboard, state, OBJECTIVE_LAST_DAY, -1);
+		int nextAllowedDay = readScore(scoreboard, state, OBJECTIVE_NEXT_DAY, DEFAULT_NEXT_ALLOWED_DAY);
+
+		// Tolerate the world clock jumping backwards (e.g. /time set).
+		long maxAllowed = (long) day + KnockerConfig.maxDayGapDays();
+		if (nextAllowedDay > maxAllowed) {
+			nextAllowedDay = (int) Math.min(Integer.MAX_VALUE, maxAllowed);
+			writeScore(scoreboard, state, OBJECTIVE_NEXT_DAY, nextAllowedDay);
+		}
+		if (lastEvalDay > day) {
+			lastEvalDay = -1;
+		}
+
+		// One evaluation per day; consume the day even if nobody is online or no stalk happens.
+		if (lastEvalDay >= day) {
+			return;
+		}
+		writeScore(scoreboard, state, OBJECTIVE_LAST_DAY, day);
+
+		// Cooldown: minimum rest days plus the random extra days from the last day stalk.
+		if (day < nextAllowedDay) {
+			return;
+		}
+
+		List<ServerPlayer> eligible = new ArrayList<>();
+		for (ServerPlayer player : overworld.players()) {
+			if (player.isAlive() && !player.isSpectator() && !player.isCreative()) {
+				eligible.add(player);
+			}
+		}
+		if (eligible.isEmpty()) {
+			return;
+		}
+		if (KnockerManager.anyNaturalKnockerExists(server)) {
+			return;
+		}
+		RandomSource random = overworld.getRandom();
+		if (random.nextDouble() >= KnockerConfig.dayStalkChancePerDay()) {
+			return;
+		}
+
+		ServerPlayer target = eligible.get(random.nextInt(eligible.size()));
+		KnockerEntity knocker = spawnNear(overworld, target);
+		if (knocker == null) {
+			// Spawn failed: the day stays consumed, without an extra cooldown.
+			return;
+		}
+		beginDayVisit(knocker, KnockerConfig.dayStalkDurationTicks());
+		writeScore(scoreboard, state, OBJECTIVE_DAY_STALK, day);
+		int rest = KnockerConfig.dayStalkMinDaysBetween()
+				+ random.nextInt(KnockerConfig.dayStalkExtraRandomDays() + 1);
+		int nextAllowedDayAfter = (int) Math.min(Integer.MAX_VALUE, (long) day + 1L + rest);
+		writeScore(scoreboard, state, OBJECTIVE_NEXT_DAY, nextAllowedDayAfter);
+		ObsessedKnocker.LOGGER.info("Natural Knocker day stalk started on day {} (next allowed day {})",
+				day, nextAllowedDayAfter);
 	}
 
 	// ------------------------------------------------------------------ near spawn

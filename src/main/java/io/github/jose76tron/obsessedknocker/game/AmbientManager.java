@@ -33,15 +33,19 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Subtle, rare dread cues tied to natural Knocker visits.
  *
+ * <p>Night visits use the full dread catalogue. Day visits (the daytime follower) use a minimal
+ * catalogue of distant voices only (whistle and mutter): no breaths, darkness, actionbar messages
+ * or house voices are ever triggered during the day.
+ *
  * <p>The layer is intentionally silent while the Knocker is visible to a player: cues are only
  * considered for players who have no line of sight to a non-frozen, stalking, natural Knocker that
  * is not looking straight at them. Sounds are played at the Knocker's position with a tight
  * audible radius, with the only exception of physical "house" voices (door / window / roof) that
  * are anchored to the block they come from so nearby players can hear them from the right place.
  *
- * <p>Anti-spam is enforced per player: at least 30 seconds between any two cues, a small per-night
- * budget that grows slightly with the bond tier, per-cue cooldowns and per-night caps, and no cue
- * ever repeats twice in a row.
+ * <p>Anti-spam is enforced per player: at least 30 seconds between any two cues, a small per-cycle
+ * budget that grows slightly with the bond tier (smaller during the day), per-cue cooldowns and
+ * per-cycle caps, and no cue ever repeats twice in a row.
  *
  * <p>Called every 20 ticks from {@link KnockerManager#onServerTick(MinecraftServer)}; never throws
  * if a level, entity or player disappears mid-iteration.
@@ -66,8 +70,9 @@ public final class AmbientManager {
 	}
 
 	/**
-	 * The catalogue of cues. Every entry lists its weight for the weighted pick, cooldown in
-	 * absolute ticks, nightly cap per player and the player-to-Knocker distance window.
+	 * The catalogue of cues. Every entry lists its night weight for the weighted pick, cooldown in
+	 * absolute ticks, per-cycle cap per player and the player-to-Knocker distance window. Day
+	 * visits use a reduced catalogue with their own weights (see {@link #DAY_CUES}).
 	 */
 	private enum Cue {
 		BREATH("breath_hidden", 35, 900L, 2, 4.0, 16.0),
@@ -95,6 +100,12 @@ public final class AmbientManager {
 			this.maxDist = maxDist;
 		}
 	}
+
+	/** Daytime catalogue weights; only used for natural day visits. */
+	private static final int DAY_WHISTLE_WEIGHT = 60;
+	private static final int DAY_MUTTER_WEIGHT = 40;
+	/** Minimal daytime catalogue: distant voices only, never physical or status cues. */
+	private static final Cue[] DAY_CUES = {Cue.WHISTLE, Cue.MUTTER};
 
 	/** Per-player anti-spam memory. */
 	private static final class DreadState {
@@ -180,6 +191,14 @@ public final class AmbientManager {
 				|| knocker.getModeTicks() <= SETTLE_TICKS) {
 			return;
 		}
+		// Only natural visits produce cues; day and night visits pick from different catalogues.
+		if (!KnockerVisitManager.isNaturalVisit(knocker)) {
+			return;
+		}
+		boolean dayVisit = KnockerVisitManager.isDayVisit(knocker);
+		if (!dayVisit && !KnockerVisitManager.isNightVisit(knocker)) {
+			return;
+		}
 		long now;
 		long nightKey;
 		try {
@@ -211,18 +230,20 @@ public final class AmbientManager {
 					continue;
 				}
 
-				// Global anti-spam gates: separation, nightly budget and settling time.
+				// Global anti-spam gates: separation, per-cycle budget and settling time.
 				if (now - state.lastCueTick < GLOBAL_SEPARATION) {
 					continue;
 				}
 				int tier = BondManager.getTier(player);
-				int maxBudget = 3 + Math.max(0, Math.min(3, tier) - 1);
+				int maxBudget = dayVisit
+						? 1 + (tier >= 2 ? 1 : 0)
+						: 3 + Math.max(0, Math.min(3, tier) - 1);
 				if (state.budgetUsed >= maxBudget) {
 					continue;
 				}
 
 				float dist = player.distanceTo(knocker);
-				attemptCue(level, server, knocker, player, state, tier, dist, now, serverTick, random);
+				attemptCue(level, server, knocker, player, state, tier, dayVisit, dist, now, serverTick, random);
 			} catch (Exception ignored) {
 				// A player, entity or level disappearing mid-tick must never throw.
 			}
@@ -230,12 +251,14 @@ public final class AmbientManager {
 	}
 
 	private static void attemptCue(ServerLevel level, MinecraftServer server, KnockerEntity knocker, ServerPlayer player,
-			DreadState state, int tier, float dist, long now, long serverTick, ThreadLocalRandom random) {
-		Cue[] available = new Cue[Cue.values().length];
+			DreadState state, int tier, boolean dayVisit, float dist, long now, long serverTick,
+			ThreadLocalRandom random) {
+		Cue[] catalogue = dayVisit ? DAY_CUES : Cue.values();
+		Cue[] available = new Cue[catalogue.length];
 		int count = 0;
 		int totalWeight = 0;
 		CueTargets targets = new CueTargets();
-		for (Cue cue : Cue.values()) {
+		for (Cue cue : catalogue) {
 			// Never the same cue twice in a row.
 			if (cue.id.equals(state.lastCueId)) {
 				continue;
@@ -251,7 +274,7 @@ public final class AmbientManager {
 				continue;
 			}
 			available[count++] = cue;
-			totalWeight += cue.weight;
+			totalWeight += weightOf(cue, dayVisit);
 		}
 		if (count == 0 || totalWeight <= 0) {
 			return;
@@ -260,7 +283,7 @@ public final class AmbientManager {
 		int roll = random.nextInt(totalWeight);
 		Cue chosen = available[count - 1];
 		for (int i = 0; i < count; i++) {
-			roll -= available[i].weight;
+			roll -= weightOf(available[i], dayVisit);
 			if (roll < 0) {
 				chosen = available[i];
 				break;
@@ -278,6 +301,18 @@ public final class AmbientManager {
 		if (chosen == Cue.ACTIONBAR) {
 			state.lastActionbarTick = now;
 		}
+	}
+
+	/** Weighted-pick weight; day visits only ever reach WHISTLE and MUTTER. */
+	private static int weightOf(Cue cue, boolean dayVisit) {
+		if (!dayVisit) {
+			return cue.weight;
+		}
+		return switch (cue) {
+			case WHISTLE -> DAY_WHISTLE_WEIGHT;
+			case MUTTER -> DAY_MUTTER_WEIGHT;
+			default -> 0;
+		};
 	}
 
 	private static boolean isReady(DreadState state, Cue cue, long now) {

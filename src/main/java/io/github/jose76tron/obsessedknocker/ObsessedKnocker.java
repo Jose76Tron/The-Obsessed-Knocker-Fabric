@@ -1,6 +1,7 @@
 package io.github.jose76tron.obsessedknocker;
 
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
+import io.github.jose76tron.obsessedknocker.chat.ChatService;
 import io.github.jose76tron.obsessedknocker.game.KnockerManager;
 import io.github.jose76tron.obsessedknocker.i18n.KnockerLang;
 import io.github.jose76tron.obsessedknocker.menu.MenuService;
@@ -62,6 +63,7 @@ public class ObsessedKnocker implements ModInitializer {
 			ServerPlayer player = handler.getPlayer();
 			if (player != null) {
 				MenuService.clearPlayer(player.getUUID());
+				ChatService.clearPlayer(player.getUUID());
 			}
 		});
 
@@ -93,7 +95,15 @@ public class ObsessedKnocker implements ModInitializer {
 			return false;
 		});
 
-}
+		// Chat conversation with the Knocker: messages starting with '>' are private whispers.
+		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {
+			String msg = message.signedContent().trim();
+			if (!msg.startsWith(ChatService.PREFIX)) {
+				return true;
+			}
+			return !ChatService.handleChatMessage(sender, msg);
+		});
+	}
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);

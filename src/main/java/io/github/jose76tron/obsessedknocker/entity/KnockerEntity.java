@@ -1,5 +1,6 @@
 package io.github.jose76tron.obsessedknocker.entity;
 
+import io.github.jose76tron.obsessedknocker.ObsessedKnocker;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
 import io.github.jose76tron.obsessedknocker.config.KnockerConfig;
 import io.github.jose76tron.obsessedknocker.game.KnockerManager;
@@ -68,6 +69,9 @@ public class KnockerEntity extends Monster {
 	/** First appearance of natural Knockers: 2 in-game days (48000 ticks). */
 	public static final long FIRST_APPEARANCE_TICKS = 48000L;
 
+	/** Duration of a conversation (Find me / talk to him): 30 s. */
+	public static final int CONVERSATION_TICKS = 600;
+
 	// ---- stalker tunables (indexed by bond tier: 0 Stranger, 1 Watched, 2 Familiar, 3 Obsessed) ----
 	private static final double[] BAND_MIN = {20.0, 16.0, 12.0, 9.0};
 	private static final double[] BAND_MAX = {32.0, 26.0, 20.0, 15.0};
@@ -91,6 +95,22 @@ public class KnockerEntity extends Monster {
 	private static final int JUMPSCARE_LINGER_TICKS = 20;
 	private static final double JUMPSCARE_CHANCE = 0.05;
 	private static final double VANISH_WHISTLE_RANGE = 16.0;
+
+	// ---- daytime follower tunables (indexed by bond tier: 0 Stranger .. 3 Obsessed) ----
+	private static final double[] DAY_FLEE_DIST = {14.0, 13.0, 12.0, 11.0};
+	private static final int[] DAY_FREEZE_LIMIT_TICKS = {60, 55, 50, 45};
+	private static final double DAY_FOLLOW_START = 26.0;
+	private static final double DAY_FOLLOW_STOP = 19.0;
+	private static final double DAY_FOLLOW_SPEED = 1.15;
+	private static final double DAY_LOST_DISTANCE = 56.0;
+	private static final int DAY_LOST_TICKS = 80;
+	private static final int DAY_STUCK_TICKS = 100;
+	private static final int DAY_MAX_CATCHUPS = 2;
+	private static final int MAX_DAY_ESCAPES = 3;
+	private static final double DAY_RELOCATE_MIN = 26.0;
+	private static final double DAY_RELOCATE_MAX = 38.0;
+	private static final double DAY_CATCHUP_MIN = 22.0;
+	private static final double DAY_CATCHUP_MAX = 32.0;
 
 	private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_ANIM = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.INT);
@@ -129,6 +149,16 @@ public class KnockerEntity extends Monster {
 	private int expelCooldown;
 	private boolean jumpscareDoneThisVisit;
 	private int jumpscareLingerTicks;
+	private int converseTicks;
+
+	// daytime follower runtime state (not persisted)
+	private boolean dayFollowing;
+	private Vec3 dayLastPathTarget;
+	private Vec3 dayProgressPos;
+	private int dayLostTicks;
+	private int dayStuckTicks;
+	private int dayEscapes;
+	private int dayCatchUpAttempts;
 
 	public KnockerEntity(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
@@ -146,7 +176,7 @@ public class KnockerEntity extends Monster {
 				.add(Attributes.FOLLOW_RANGE, 48.0)
 				.add(Attributes.ATTACK_DAMAGE, 9.0)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
-				.add(Attributes.STEP_HEIGHT, 0.6);
+				.add(Attributes.STEP_HEIGHT, 1.0);
 	}
 
 	@Override
@@ -305,6 +335,37 @@ public class KnockerEntity extends Monster {
 		return player != null && player.entityTags().contains("k_pacifist");
 	}
 
+	public boolean isConversing() {
+		return this.converseTicks > 0;
+	}
+
+	/**
+	 * Starts (or extends) a conversation for non-natural (menu / bypass) Knockers:
+	 * the Knocker stops, faces the player and ignores the stalk routine until the timer runs out.
+	 * Natural-visit Knockers ignore this call.
+	 */
+	public void beginConversation(ServerPlayer player, int ticks) {
+		if (KnockerVisitManager.isNaturalVisit(this)) {
+			return;
+		}
+		this.converseTicks = Math.max(this.converseTicks, ticks);
+		this.getNavigation().stop();
+		Vec3 delta = this.getDeltaMovement();
+		this.setDeltaMovement(0.0, delta.y, 0.0);
+		this.setFrozen(false);
+		this.watchedTicks = 0;
+		this.unseenTicks = 0;
+		this.lurkAnchor = null;
+		this.anchorFocusPos = null;
+		this.anchorSearchCooldown = ANCHOR_SEARCH_INTERVAL;
+		this.expelCooldown = 0;
+		this.watcher = null;
+		this.closestObservedDist = Double.MAX_VALUE;
+		if (player != null) {
+			KnockerUtil.face(this, player.getEyePosition());
+		}
+	}
+
 	public ServerPlayer getNearestPlayer(double radius) {
 		if (!(this.level() instanceof ServerLevel level)) {
 			return null;
@@ -359,6 +420,9 @@ public class KnockerEntity extends Monster {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer serverPlayer && !serverPlayer.isSpectator()) {
+			if (!KnockerVisitManager.isNaturalVisit(this)) {
+				this.beginConversation(serverPlayer, CONVERSATION_TICKS);
+			}
 			MenuService.openMenu(serverPlayer, 1);
 			return InteractionResult.SUCCESS;
 		}
@@ -510,6 +574,13 @@ public class KnockerEntity extends Monster {
 		this.expelCooldown = 0;
 		this.watcher = null;
 		this.closestObservedDist = Double.MAX_VALUE;
+		this.converseTicks = 0;
+		// daytime follower transient state (dayEscapes / dayCatchUpAttempts survive RUSH / calmDown)
+		this.dayFollowing = false;
+		this.dayLastPathTarget = null;
+		this.dayProgressPos = null;
+		this.dayLostTicks = 0;
+		this.dayStuckTicks = 0;
 		this.setFrozen(false);
 		if (newMode == KnockerMode.STALK || newMode == KnockerMode.PLAY || newMode == KnockerMode.THIEF || newMode == KnockerMode.SLEEP) {
 			this.setTarget(null);
@@ -655,7 +726,7 @@ public class KnockerEntity extends Monster {
 
 		// daytime: bypass Knockers vanish until night (natural visits end in tickVisit at dawn)
 		if (KnockerUtil.isDaytime(level) && mode != KnockerMode.SLEEP && mode != KnockerMode.RUSH && mode != KnockerMode.GUARDIAN
-				&& !KnockerVisitManager.isNaturalVisit(this)) {
+				&& !KnockerVisitManager.isNaturalVisit(this) && this.converseTicks <= 0) {
 			enterMode(KnockerMode.SLEEP);
 		}
 
@@ -744,6 +815,16 @@ public class KnockerEntity extends Monster {
 	}
 
 	private void tickStalk(ServerLevel level) {
+		// Non-natural (menu / bypass) Knockers that were talked to stay put and listen.
+		if (this.converseTicks > 0 && !KnockerVisitManager.isNaturalVisit(this)) {
+			tickConversation(level);
+			return;
+		}
+		// Natural daytime visits use their own follower routine; no night logic runs for them.
+		if (KnockerVisitManager.isDayVisit(this)) {
+			tickDayStalk(level);
+			return;
+		}
 		if (this.expelCooldown > 0) {
 			this.expelCooldown--;
 		}
@@ -870,6 +951,219 @@ public class KnockerEntity extends Monster {
 				this.stalkTeleportsThisVisit++;
 			}
 		}
+	}
+
+	/** Conversation tick: hold still, keep facing the nearest survival player within 16 blocks. */
+	private void tickConversation(ServerLevel level) {
+		this.converseTicks--;
+		this.getNavigation().stop();
+		Vec3 delta = this.getDeltaMovement();
+		this.setDeltaMovement(0.0, delta.y, 0.0);
+		this.setFrozen(false);
+		ServerPlayer nearest = findFocusPlayer(level, 16.0);
+		if (nearest != null) {
+			KnockerUtil.face(this, nearest.getEyePosition());
+		}
+	}
+
+	// ------------------------------------------------------------------ daytime follower AI
+
+	private void tickDayStalk(ServerLevel level) {
+		if (this.expelCooldown > 0) {
+			this.expelCooldown--;
+		}
+		ServerPlayer focus = findFocusPlayer(level, FOCUS_RADIUS);
+		if (focus == null) {
+			// Even when the player got far away (teleport, elytra, boat) the day stalker must
+			// keep tracking it so the lost/ catch-up logic can bring it back.
+			focus = findFocusPlayer(level, 4096.0);
+		}
+		this.focusPlayer = focus;
+		if (focus == null) {
+			this.getNavigation().stop();
+			return;
+		}
+
+		int tier = clampTier(BondManager.getTier(focus));
+		this.cachedTier = tier;
+		double fleeDist = DAY_FLEE_DIST[tier];
+
+		ServerPlayer nearestWatcher = null;
+		double nearestWatcherDist = Double.MAX_VALUE;
+		boolean someoneTooClose = false;
+		for (ServerPlayer player : level.players()) {
+			if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+				continue;
+			}
+			double dist = Math.sqrt(player.distanceToSqr(this));
+			if (dist <= fleeDist) {
+				someoneTooClose = true;
+			}
+			boolean isWatcher = false;
+			if (dist <= OBSERVATION_RANGE && isLookingAtMe(player)) {
+				isWatcher = true;
+			} else if (dist <= CLOSE_OBSERVATION_RANGE && player.hasLineOfSight(this)) {
+				isWatcher = true;
+			}
+			if (isWatcher && dist < nearestWatcherDist) {
+				nearestWatcherDist = dist;
+				nearestWatcher = player;
+			}
+		}
+		this.watcher = nearestWatcher;
+		this.closestObservedDist = nearestWatcher != null ? nearestWatcherDist : Double.MAX_VALUE;
+
+		if (nearestWatcher != null) {
+			this.setFrozen(true);
+			this.getNavigation().stop();
+			Vec3 delta = this.getDeltaMovement();
+			this.setDeltaMovement(0.0, delta.y, 0.0);
+			KnockerUtil.face(this, nearestWatcher.getEyePosition());
+			this.watchedTicks++;
+			this.unseenTicks = 0;
+			this.dayFollowing = false;
+			this.dayLastPathTarget = null;
+			this.dayLostTicks = 0;
+			this.dayStuckTicks = 0;
+			this.dayProgressPos = null;
+			if (someoneTooClose && this.expelCooldown <= 0) {
+				dayExpel(level, nearestWatcher, true);
+				return;
+			}
+			if (this.watchedTicks >= DAY_FREEZE_LIMIT_TICKS[tier] && this.expelCooldown <= 0) {
+				dayExpel(level, nearestWatcher, false);
+			}
+			return;
+		}
+
+		this.setFrozen(false);
+		this.watchedTicks = 0;
+		this.unseenTicks++;
+		if (this.modeTicks % 5 == 0) {
+			this.getLookControl().setLookAt(focus.getX(), focus.getEyeY(), focus.getZ(), 20.0F, 20.0F);
+		}
+		if (someoneTooClose && this.expelCooldown <= 0) {
+			dayExpel(level, focus, true);
+			return;
+		}
+
+		double dist = distanceTo(focus);
+		if (!this.dayFollowing && dist > DAY_FOLLOW_START) {
+			this.dayFollowing = true;
+		}
+		if (this.dayFollowing && dist <= DAY_FOLLOW_STOP) {
+			this.dayFollowing = false;
+			this.getNavigation().stop();
+		}
+		if (this.dayFollowing) {
+			if (this.modeTicks % 10 == 0 || this.getNavigation().isDone()) {
+				if (this.dayLastPathTarget == null || this.getNavigation().isDone()
+						|| focus.position().distanceToSqr(this.dayLastPathTarget) > 9.0) {
+					this.getNavigation().moveTo(focus, DAY_FOLLOW_SPEED);
+					this.dayLastPathTarget = focus.position();
+				}
+			}
+		} else {
+			this.getNavigation().stop();
+		}
+
+		// Lost the player (too far away for too long): try a hidden catch-up teleport.
+		if (dist > DAY_LOST_DISTANCE) {
+			this.dayLostTicks++;
+			if (this.dayLostTicks >= DAY_LOST_TICKS) {
+				if (!dayCatchUp(level, focus)) {
+					return;
+				}
+			}
+		} else if (dist <= 40.0) {
+			this.dayLostTicks = 0;
+		}
+
+		// Stuck while following at long range: no progress for 5 s triggers a catch-up.
+		if (this.modeTicks % 20 == 0) {
+			if (this.dayProgressPos == null) {
+				this.dayProgressPos = this.position();
+			} else {
+				double moved = this.position().distanceTo(this.dayProgressPos);
+				if (this.dayFollowing && dist > 28.0 && moved < 1.2) {
+					this.dayStuckTicks += 20;
+				} else {
+					this.dayStuckTicks = 0;
+				}
+				this.dayProgressPos = this.position();
+			}
+			if (this.dayStuckTicks >= DAY_STUCK_TICKS) {
+				if (!dayCatchUp(level, focus)) {
+					return;
+				}
+				this.dayStuckTicks = 0;
+				this.dayProgressPos = null;
+			}
+		}
+	}
+
+	/** Daytime catch-up attempt; increments the attempt counter and returns false when the visit ends. */
+	private boolean dayCatchUp(ServerLevel level, ServerPlayer focus) {
+		boolean ok = dayRelocate(level, focus, DAY_CATCHUP_MIN, DAY_CATCHUP_MAX);
+		this.dayCatchUpAttempts++;
+		this.dayLostTicks = 0;
+		this.dayStuckTicks = 0;
+		this.dayProgressPos = null;
+		if (ok) {
+			ObsessedKnocker.LOGGER.info("Day stalk: Knocker caught up with {}", focus.getName().getString());
+			return true;
+		}
+		if (this.dayCatchUpAttempts >= DAY_MAX_CATCHUPS) {
+			KnockerVisitManager.onVisitEnded(this, KnockerVisitManager.VisitEndReason.AI_FINISHED);
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Daytime escape: watched too long or approached. Up to MAX_DAY_ESCAPES silent hidden relocations;
+	 * on the 4th attempt (or if no hidden spot exists) the visit ends silently.
+	 */
+	private void dayExpel(ServerLevel level, ServerPlayer player, boolean byApproach) {
+		this.dayEscapes++;
+		this.expelCooldown = 10;
+		this.setFrozen(false);
+		this.getNavigation().stop();
+		this.dayFollowing = false;
+		if (this.dayEscapes <= MAX_DAY_ESCAPES) {
+			ServerPlayer center = this.focusPlayer != null && this.focusPlayer.isAlive() && this.focusPlayer.level() == level
+					? this.focusPlayer : player;
+			if (dayRelocate(level, center, DAY_RELOCATE_MIN, DAY_RELOCATE_MAX)) {
+				ObsessedKnocker.LOGGER.info("Day stalk: Knocker escaped ({}/{})", this.dayEscapes, MAX_DAY_ESCAPES);
+				return;
+			}
+		}
+		KnockerVisitManager.onScaredAway(this);
+	}
+
+	private boolean dayRelocate(ServerLevel level, ServerPlayer focus, double minDist, double maxDist) {
+		BlockPos anchor = findHiddenAnchor(level, focus, minDist, maxDist);
+		if (anchor == null) {
+			// Open terrain fallback (e.g. plains/desert with no cover): still land outside the view cone.
+			anchor = findOutOfViewAnchor(level, focus, minDist, maxDist);
+		}
+		if (anchor == null) {
+			return false;
+		}
+		if (!silentTeleportToAnchor(level, anchor, focus)) {
+			return false;
+		}
+		this.lurkAnchor = null;
+		this.anchorFocusPos = null;
+		this.watchedTicks = 0;
+		this.unseenTicks = 0;
+		this.dayFollowing = false;
+		this.dayLostTicks = 0;
+		this.dayStuckTicks = 0;
+		this.dayLastPathTarget = null;
+		this.dayProgressPos = null;
+		this.getNavigation().stop();
+		return true;
 	}
 
 	private void triggerJumpscare(ServerLevel level, ServerPlayer focus, int tier, long now) {
@@ -1018,6 +1312,19 @@ public class KnockerEntity extends Monster {
 	 * Returns null when no candidate satisfies the rules.
 	 */
 	private BlockPos findHiddenAnchor(ServerLevel level, ServerPlayer focus, double minDist, double maxDist) {
+		return findAnchor(level, focus, minDist, maxDist, true);
+	}
+
+	/**
+	 * Same sampling as {@link #findHiddenAnchor} but without the line-of-sight requirement:
+	 * used as a daytime fallback so escapes/catch-ups also work in open terrain. The candidate
+	 * is still outside the player's view cone, so the teleport is never seen on screen.
+	 */
+	private BlockPos findOutOfViewAnchor(ServerLevel level, ServerPlayer focus, double minDist, double maxDist) {
+		return findAnchor(level, focus, minDist, maxDist, false);
+	}
+
+	private BlockPos findAnchor(ServerLevel level, ServerPlayer focus, double minDist, double maxDist, boolean requireHidden) {
 		if (focus == null || focus.level() != level) {
 			return null;
 		}
@@ -1065,7 +1372,7 @@ public class KnockerEntity extends Monster {
 			if (dot >= dotLimit) {
 				continue;
 			}
-			if (!isHiddenFromAllPlayers(level, feet)) {
+			if (requireHidden && !isHiddenFromAllPlayers(level, feet)) {
 				continue;
 			}
 			// Prefer spots well behind the player's view and in the dark.
