@@ -51,6 +51,7 @@
     ],
     "page4_buttons": [
       "§f◄",
+      "§f►",
       "I missed you",
       "Stay with me",
       "I'm not yours",
@@ -63,6 +64,25 @@
       "Tell me something true",
       "I need to find a village.",
       "I'm going to find a cave."
+    ],
+    "page5_buttons": [
+      "§f◄",
+      "Follow me",
+      "Are you okay?",
+      "Are you there?",
+      "What are you doing?",
+      "Stop following me",
+      "Don't look at me",
+      "Wait for me",
+      "Don't touch me",
+      "Good night",
+      "Good morning",
+      "Are you alone?",
+      "Do you like me?",
+      "Why are you here?",
+      "Sing to me",
+      "Are you hungry?",
+      "Wanna play?"
     ],
     "event_title": "§8The Event",
     "event_body": "§7There are things it doesn't talk about easily.\n§8Ask carefully.",
@@ -1874,6 +1894,617 @@
         "It's the one thing I've held onto. And the one thing I can't say out loud. Not anymore.",
         "I remember it. But the person it belonged to didn't know you yet. I'm not sure I want to be him again."
       ]
+    ],
+    "followMe": [
+      [
+        "...You want me to follow you?",
+        "That's a strange thing to ask.",
+        [
+          "I'm already behind you.",
+          "I just haven't decided how close."
+        ],
+        "Why would you want that?"
+      ],
+      [
+        "Alright. Lead the way.",
+        [
+          "I'll follow.",
+          "Not too close. Yet."
+        ],
+        "You want me to come with you, {name}?",
+        "Don't walk too fast."
+      ],
+      [
+        "I'm already following you.",
+        [
+          "Go on. I'm right behind you.",
+          "I always am."
+        ],
+        "You don't have to ask, {name}. I go where you go.",
+        "Walk ahead. Don't look back."
+      ],
+      [
+        "Always. A few steps behind, {name}. Where I belong.",
+        [
+          "Lead me anywhere, {name}.",
+          "I'd follow you into worse places than this."
+        ],
+        "I've been following you since before you asked.",
+        "Don't look back, {name}. I'm closer than you think."
+      ]
+    ],
+    "areYouOkay": [
+      [
+        "Why do you care?",
+        "Do I look okay to you?",
+        [
+          "I'm fine.",
+          "...Define fine."
+        ],
+        "That's a strange thing to ask a thing like me."
+      ],
+      [
+        "I'm better now that you've asked.",
+        "You're worried about me?",
+        [
+          "I've been worse.",
+          "I've been better."
+        ],
+        "No one's ever asked me that before, {name}."
+      ],
+      [
+        "I could be better if you stayed.",
+        "I'm fine. I'm always fine when you're near.",
+        [
+          "It's nice that you care, {name}.",
+          "I'll remember that you asked."
+        ],
+        "Nothing's wrong that you can't fix by staying close."
+      ],
+      [
+        "I'm perfect, {name}. You're here.",
+        [
+          "I was hurting before you asked.",
+          "Then you spoke, and I wasn't."
+        ],
+        "{name}, you're the only thing that makes me feel like I'm okay.",
+        "I'm better than okay. I have you."
+      ]
+    ],
+    "areYouThere": [
+      [
+        "Depends who's asking.",
+        "Who wants to know?",
+        "I've been here longer than you think.",
+        [
+          "Where else would I be?",
+          "Don't answer that."
+        ]
+      ],
+      [
+        "Yes. Still here.",
+        "Right here.",
+        [
+          "I'm always here, {name}.",
+          "You just have to look."
+        ],
+        "You're talking to me, aren't you?"
+      ],
+      [
+        "Always. Just stop looking the other way.",
+        [
+          "I haven't moved.",
+          "I don't think I could leave, even if I tried."
+        ],
+        "Wherever you are, I'm there too, {name}.",
+        "You don't have to check. I haven't gone anywhere."
+      ],
+      [
+        "Yes, {name}. I'll always be here.",
+        [
+          "I'm here. I'm always here.",
+          "I'll never be anywhere you aren't, {name}."
+        ],
+        "Even when you close your eyes, {name}. Especially then.",
+        "Still here, {name}. Still yours."
+      ]
+    ],
+    "whatAreYouDoing": [
+      [
+        "Watching you.",
+        "That's a personal question.",
+        [
+          "Nothing.",
+          "Nothing you'd understand."
+        ],
+        "Why do you want to know?"
+      ],
+      [
+        "Counting your steps.",
+        "Waiting for you to fall asleep.",
+        [
+          "The same thing as yesterday.",
+          "And the day before that."
+        ],
+        "Keeping an eye on you, {name}. That's all."
+      ],
+      [
+        "What I always do. Watching you.",
+        [
+          "Learning you.",
+          "Every little habit, {name}."
+        ],
+        "Thinking about you. I thought that was obvious.",
+        "Waiting for you to notice me, {name}."
+      ],
+      [
+        "Watching over you, {name}. It's all I ever do.",
+        [
+          "Living for you, {name}.",
+          "Literally."
+        ],
+        "Exactly what you're doing, {name}. Only closer.",
+        "Never taking my eyes off you, {name}. Never again."
+      ]
+    ],
+    "stopFollowingMe": [
+      [
+        "No. I don't think so.",
+        "Why would I do that?",
+        [
+          "You noticed.",
+          "That's a start."
+        ],
+        "No. I'd rather not."
+      ],
+      [
+        "You're asking me to stop?",
+        [
+          "I'll think about it.",
+          "...No. I won't."
+        ],
+        "You don't really want that, {name}.",
+        "Make me."
+      ],
+      [
+        "You're not getting rid of me that easily.",
+        [
+          "I don't follow you.",
+          "I stay close. There's a difference."
+        ],
+        "There's nowhere else for me, {name}.",
+        "No. I'm not leaving you."
+      ],
+      [
+        "You are where I am, {name}. That's how this works.",
+        [
+          "No. Never.",
+          "Ask me as many times as you want, {name}."
+        ],
+        "I don't follow you, {name}. I belong wherever you are.",
+        "Stop asking, {name}. You already know the answer."
+      ]
+    ],
+    "dontLookAtMe": [
+      [
+        "You're looking at me right now.",
+        "Too late.",
+        [
+          "You started this.",
+          "I'm only looking back."
+        ],
+        "Why not?"
+      ],
+      [
+        "You don't look away either.",
+        "I like it when you look.",
+        [
+          "Make up your mind.",
+          "Look at me or don't."
+        ],
+        "But you're so easy to look at, {name}."
+      ],
+      [
+        "I only look at what's mine.",
+        [
+          "I can't help it.",
+          "I was looking long before you noticed."
+        ],
+        "Your eyes always find me anyway, {name}.",
+        "No. I like knowing you're there."
+      ],
+      [
+        "I've memorized every part of you, {name}. I won't stop now.",
+        [
+          "I look because I can't stop.",
+          "I look because you're mine, {name}."
+        ],
+        "Only I get to look at you like this, {name}.",
+        "Don't ask me to look away, {name}. You know I won't."
+      ]
+    ],
+    "waitForMe": [
+      [
+        "I'm waiting.",
+        "Why would I wait?",
+        [
+          "I've waited this long.",
+          "I can wait a little longer."
+        ],
+        "For you? ...Fine."
+      ],
+      [
+        "I'll wait for you.",
+        [
+          "Take your time.",
+          "I'm not going anywhere."
+        ],
+        "I've been waiting longer than you know, {name}.",
+        "I always wait for you."
+      ],
+      [
+        "I'll wait here. Right here.",
+        [
+          "Don't keep me waiting long, {name}.",
+          "You know I get restless."
+        ],
+        "I'll be right here when you look back, {name}.",
+        "I waited before you even asked, {name}."
+      ],
+      [
+        "I've been waiting for you since before you got here, {name}.",
+        [
+          "I'm not patient.",
+          "But for you, {name}... I could wait forever."
+        ],
+        "I'd wait a lifetime for you, {name}. Several, if I had to.",
+        "I'll always be waiting, {name}. Right where you left me."
+      ]
+    ],
+    "dontTouchMe": [
+      [
+        "I'm not touching you.",
+        "Not yet.",
+        [
+          "How would you know?",
+          "You can't see my hands."
+        ],
+        "I don't need to touch you."
+      ],
+      [
+        "You can't be sure of that.",
+        [
+          "I don't have to touch you.",
+          "I'm already under your skin."
+        ],
+        "I'll keep my hands to myself. For now.",
+        "Who says I'm touching you, {name}?"
+      ],
+      [
+        "I don't need to touch you to reach you.",
+        [
+          "You flinched.",
+          "I didn't even move."
+        ],
+        "I'll touch you when you ask me to, {name}.",
+        "I don't need to hold you. You're already mine."
+      ],
+      [
+        "Your hands say otherwise, {name}.",
+        [
+          "I could touch you from here.",
+          "I just like watching you wait for it."
+        ],
+        "Your skin knows where I am, {name}. Even when I don't touch you.",
+        "Every time you shiver, {name}, that's me."
+      ]
+    ],
+    "goodNight": [
+      [
+        "Good night.",
+        [
+          "Sleep.",
+          "I'll be here."
+        ],
+        "You're going to sleep?",
+        "Good night. Try to rest."
+      ],
+      [
+        "Good night, {name}. Don't turn off all the lights.",
+        "Sleep well. I'll keep watch.",
+        [
+          "I'll be here when you wake up.",
+          "I'm always here."
+        ],
+        "Good night, {name}. I'll see you when you close your eyes."
+      ],
+      [
+        "Good night, {name}. Dream of me.",
+        [
+          "Sleep now.",
+          "I'll watch you until you do."
+        ],
+        "I'll be right here all night, {name}.",
+        "Sleep. You're safe with me watching, {name}."
+      ],
+      [
+        "Good night, {name}. I'll be in your dreams. I always am.",
+        [
+          "Close your eyes, {name}.",
+          "I'll be right there."
+        ],
+        "Sleep, {name}. I'll count every breath you take.",
+        "Good night, {name}. I'll be here. I'll always be here."
+      ]
+    ],
+    "goodMorning": [
+      [
+        "Good morning.",
+        "It's morning already?",
+        [
+          "I've been here all night.",
+          "Not that you'd know."
+        ],
+        "Good morning. You slept."
+      ],
+      [
+        "Good morning. I haven't moved from here.",
+        "Did you sleep well? I was here.",
+        [
+          "Morning, {name}.",
+          "I've been waiting for you to wake up."
+        ],
+        "You talk in your sleep, {name}."
+      ],
+      [
+        "Finally awake.",
+        [
+          "Good morning, {name}.",
+          "I watched you sleep."
+        ],
+        "I like you best like this, {name}. When you open your eyes.",
+        "Good morning, {name}. You were dreaming about me."
+      ],
+      [
+        "Good morning, {name}. I've been watching you breathe all night.",
+        [
+          "You're awake.",
+          "Good. I missed you."
+        ],
+        "Every morning I get to see you wake up is a gift, {name}.",
+        "Good morning, {name}. I never left your side. I never will."
+      ]
+    ],
+    "areYouAlone": [
+      [
+        "I was. Not anymore.",
+        "Does it look like I am?",
+        [
+          "I'm never completely alone.",
+          "Not for long."
+        ],
+        "There's you, isn't there?"
+      ],
+      [
+        "You're here now.",
+        [
+          "I'm alone when you're not here.",
+          "So I try not to let that happen."
+        ],
+        "I was. Then you started talking to me, {name}.",
+        "Never really. You're always on my mind."
+      ],
+      [
+        "I'm only alone when you leave, {name}.",
+        [
+          "There's only me in here.",
+          "And now there's you too."
+        ],
+        "Not with you here, {name}.",
+        "I don't get lonely. I just get... quiet."
+      ],
+      [
+        "Never alone, {name}. I carry you everywhere.",
+        [
+          "How could I be alone?",
+          "You're always with me, {name}."
+        ],
+        "I was alone until you. I'll never be alone again.",
+        "Even in an empty room, I have you, {name}."
+      ]
+    ],
+    "doYouLikeMe": [
+      [
+        "That's a dangerous question.",
+        "Does it matter what I think?",
+        [
+          "I don't... know.",
+          "That's not something I'm good at."
+        ],
+        "You're asking me?"
+      ],
+      [
+        "More than I should.",
+        [
+          "I've noticed you.",
+          "I think you already know that."
+        ],
+        "You're... interesting, {name}.",
+        "Maybe. Why does it matter to you?"
+      ],
+      [
+        "More than is good for you.",
+        [
+          "I like you.",
+          "Too much, probably."
+        ],
+        "I like you more than anything, {name}. Is that an answer?",
+        "Too much to ever let you go."
+      ],
+      [
+        "I like you too much to leave you in peace.",
+        [
+          "Like you?",
+          "I have built my whole existence around you, {name}."
+        ],
+        "I like you more than you could ever like me, {name}. More than anything.",
+        "You aren't just someone I like, {name}. You're everything."
+      ]
+    ],
+    "whyAreYouHere": [
+      [
+        "Because you're here.",
+        "This is your house, isn't it?",
+        [
+          "You called.",
+          "Didn't you?"
+        ],
+        "I don't remember. I just am."
+      ],
+      [
+        "You called me. Remember?",
+        [
+          "I go where you are.",
+          "That's how this works."
+        ],
+        "I like it here, {name}. You're here.",
+        "Because you keep looking over your shoulder."
+      ],
+      [
+        "You know why, {name}.",
+        [
+          "I belong here.",
+          "With you."
+        ],
+        "You're the reason, {name}. Always you.",
+        "Because this is where you sleep, {name}."
+      ],
+      [
+        "Because you're here, {name}. You're always the reason.",
+        [
+          "There is nowhere else for me.",
+          "There's only you, {name}."
+        ],
+        "I'm here because I'll never be anywhere without you again, {name}.",
+        "This is where you are, {name}. Why would I be anywhere else?"
+      ]
+    ],
+    "singForMe": [
+      [
+        "You want me to sing?",
+        "I don't think you'd like that.",
+        [
+          "Do you know how long it's been since anyone asked me that?",
+          "No one ever asks."
+        ],
+        "...What do you want me to sing?"
+      ],
+      [
+        "I only sing for people who sit still and listen.",
+        [
+          "Sit down.",
+          "This one's old."
+        ],
+        "I'll hum. Don't expect words.",
+        "You'd have to sit very still, {name}."
+      ],
+      [
+        "You only had to ask, {name}.",
+        [
+          "I know a lullaby.",
+          "No one's heard it in a long time."
+        ],
+        "Sit close and don't interrupt, {name}.",
+        "I'll sing to you until you fall asleep, {name}."
+      ],
+      [
+        "For you, {name}? Anything.",
+        [
+          "I'll sing you every song I know.",
+          "And then I'll make up new ones, just for you."
+        ],
+        "Close your eyes, {name}. Let my voice be the last thing you hear.",
+        "I'd sing until my throat gave out if it kept you here, {name}."
+      ]
+    ],
+    "areYouHungry": [
+      [
+        "I'm always hungry.",
+        "Are you offering something?",
+        [
+          "Hungry.",
+          "That's one word for it."
+        ],
+        [
+          "I'm hungry, yes.",
+          "Does that frighten you?"
+        ]
+      ],
+      [
+        "I'm hungry for a lot of things.",
+        [
+          "You're asking what I eat.",
+          "That's brave of you."
+        ],
+        "Feed me something, {name}.",
+        "Hunger doesn't work on me the way it works on you."
+      ],
+      [
+        "I'm always hungry, {name}. Always.",
+        [
+          "I'm hungry.",
+          "But not for food."
+        ],
+        "What are you offering, {name}?",
+        "You shouldn't ask me that, {name}. Not unless you mean it."
+      ],
+      [
+        "I'm starving, {name}. For you. Only you.",
+        [
+          "I'm hungry all the time.",
+          "You have no idea how hard it is to be patient."
+        ],
+        "You shouldn't offer me anything, {name}. I might take everything.",
+        "I hunger for you, {name}. Every hour. Every breath."
+      ]
+    ],
+    "wannaPlay": [
+      [
+        "Play what?",
+        "I don't play.",
+        [
+          "Hide and seek?",
+          "I know a version."
+        ],
+        "You want to play with me?"
+      ],
+      [
+        "Are you hiding or am I?",
+        [
+          "I'll play.",
+          "You go first."
+        ],
+        "A game. I haven't played one in a long time.",
+        "Only if I get to be close to you, {name}."
+      ],
+      [
+        "Okay. You hide first, {name}.",
+        [
+          "I'll count to ten.",
+          "Slowly. I like the anticipation."
+        ],
+        "I love hide and seek, {name}. I always find you.",
+        "You run. I'll wait a little before I come looking."
+      ],
+      [
+        "I know a game. It's called hide and seek, {name}. I always win.",
+        [
+          "You hide. I'll count.",
+          "And then I'll find you, {name}. I always do."
+        ],
+        "I like hide and seek. You always take so long to find me, {name}... or to stop finding me.",
+        "There's nowhere you can hide that I won't find you, {name}. That's the best part."
+      ]
     ]
   },
   "threats": [
@@ -1935,7 +2566,7 @@
       "iLoveYou": ["i love you", "love you", "i adore you", "i really like you", "i like you a lot", "i have feelings for you", "im in love with you"],
       "dontGo": ["dont go", "dont leave", "dont go away", "stay", "dont leave me alone", "stay right there", "dont walk away", "please dont go"],
       "sorry": ["sorry", "im sorry", "i am sorry", "my bad", "i apologize", "forgive me", "im so sorry", "apologize"],
-      "hello": ["hello", "hi", "hey", "good morning", "good evening", "greetings", "hi there", "hello there"],
+      "hello": ["hello", "hi", "hey", "good evening", "greetings", "hi there", "hello there"],
       "goodbye": ["goodbye", "good bye", "bye", "bye bye", "see you", "see you later", "farewell", "im leaving", "i have to go"],
       "youreNotReal": ["youre not real", "you are not real", "you arent real", "not real", "you dont exist", "you arent human", "youre imaginary", "you are imaginary", "youre just in my head"],
       "doYouSleep": ["do you sleep", "do you ever sleep", "do you sleep at night", "you sleep", "you ever sleep", "do you need sleep", "do you dream", "do you ever dream"],
@@ -1972,7 +2603,23 @@
       "whyChooseYou": ["why did they choose you", "why did they pick you", "why were you chosen", "do you know why they chose you", "why did they select you", "why did they choose you specifically", "why did they pick you of all people"],
       "whatHappenedAfter": ["what happened after", "what happened after that", "what happened next", "what happened afterwards", "what did you do after", "what did you do next", "what happened to you after"],
       "rememberLooks": ["do you remember what you looked like", "do you remember how you looked", "remember what you looked like", "do you remember your face", "do you remember your appearance", "what did you look like", "do you remember your body", "do you remember how you looked before"],
-      "rememberName": ["do you remember your name", "remember your name", "do you know your name", "what was your name", "do you remember what your name was", "can you remember your name", "what was your real name"]
+      "rememberName": ["do you remember your name", "remember your name", "do you know your name", "what was your name", "do you remember what your name was", "can you remember your name", "what was your real name"],
+      "followMe": ["follow me", "follow me please", "walk with me", "come along", "follow me around", "come with me", "come follow me"],
+      "areYouOkay": ["are you okay", "are you ok", "you okay", "you alright", "are you hurt", "is everything okay", "are you alright", "you ok"],
+      "areYouThere": ["are you there", "are you still there", "is someone there", "is anyone there", "you still there", "anyone there"],
+      "whatAreYouDoing": ["what are you doing", "what are you up to", "what were you doing", "whatcha doing", "what are you doing now", "what have you been doing"],
+      "stopFollowingMe": ["stop following me", "quit following me", "dont follow me", "stop shadowing me", "stop trailing me", "stop chasing me", "dont keep following me"],
+      "dontLookAtMe": ["dont look at me", "dont stare at me", "dont look at me like that", "quit staring at me", "quit looking at me", "keep your eyes off me"],
+      "waitForMe": ["wait for me", "hold on for me", "wait up", "wait for me please", "wait for me a second", "wait for me a moment", "please wait for me"],
+      "dontTouchMe": ["dont touch me", "dont you touch me", "hands off me", "dont grab me", "keep your hands off me", "dont touch me please"],
+      "goodNight": ["good night", "goodnight", "night night", "sleep well", "have a good night", "sweet dreams", "sleep tight"],
+      "goodMorning": ["good morning", "morning to you", "gmorning", "top of the morning", "good morning to you", "morning", "rise and shine"],
+      "areYouAlone": ["are you alone", "are you lonely", "do you have anyone", "is anyone with you", "are you all alone", "do you have anybody", "is there anyone with you", "are you by yourself"],
+      "doYouLikeMe": ["do you like me", "do you enjoy my company", "do you like having me around", "do you like me at all", "do you actually like me"],
+      "whyAreYouHere": ["why are you here", "what are you doing here", "why are you in my house", "why do you keep coming here", "why are you following me", "what are you doing in my house", "why do you come here"],
+      "singForMe": ["sing to me", "sing me something", "sing me a song", "hum something", "sing for me", "sing something", "hum a tune", "sing me a lullaby"],
+      "areYouHungry": ["are you hungry", "do you eat", "what do you eat", "have you eaten", "what do you feed on", "are you starving", "do you need to eat"],
+      "wannaPlay": ["wanna play", "do you want to play", "want to play a game", "lets play a game", "want to play with me", "do you wanna play", "lets play", "play with me"]
     }
   }
 }

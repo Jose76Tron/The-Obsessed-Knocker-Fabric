@@ -51,6 +51,7 @@
     ],
     "page4_buttons": [
       "§f◄",
+      "§f►",
       "Te he echado de menos",
       "Quédate conmigo",
       "No te pertenezco",
@@ -63,6 +64,25 @@
       "Dime algo verdadero",
       "Necesito encontrar un pueblo.",
       "Voy a buscar una cueva."
+    ],
+    "page5_buttons": [
+      "§f◄",
+      "Sígueme",
+      "¿Estás bien?",
+      "¿Estás ahí?",
+      "¿Qué haces?",
+      "Deja de seguirme",
+      "No me mires",
+      "Espérame",
+      "No me toques",
+      "Buenas noches",
+      "Buenos días",
+      "¿Estás solo?",
+      "¿Te gusto?",
+      "¿Por qué estás aquí?",
+      "Cántame algo",
+      "¿Tienes hambre?",
+      "¿Jugamos?"
     ],
     "event_title": "§8El Evento",
     "event_body": "§7Hay cosas de las que no habla fácilmente.\n§8Pregunta con cuidado.",
@@ -1874,6 +1894,617 @@
         "Es lo único a lo que me he aferrado. Y lo único que no puedo decir en voz alta. Ya no.",
         "Lo recuerdo. Pero la persona a la que pertenecía todavía no te conocía. No estoy seguro de querer volver a ser él."
       ]
+    ],
+    "followMe": [
+      [
+        "...¿Quieres que te siga?",
+        "Es una petición extraña.",
+        [
+          "Ya estoy detrás de ti.",
+          "Solo que aún no he decidido a qué distancia."
+        ],
+        "¿Por qué querrías eso?"
+      ],
+      [
+        "De acuerdo. Guía tú el camino.",
+        [
+          "Te seguiré.",
+          "No demasiado cerca. Todavía."
+        ],
+        "¿Quieres que vaya contigo, {name}?",
+        "No camines demasiado rápido."
+      ],
+      [
+        "Ya te estoy siguiendo.",
+        [
+          "Sigue. Estoy justo detrás de ti.",
+          "Siempre lo estoy."
+        ],
+        "No hace falta que me lo pidas, {name}. Voy donde vayas.",
+        "Camina delante. No mires atrás."
+      ],
+      [
+        "Siempre. Unos pasos detrás, {name}. Donde pertenezco.",
+        [
+          "Llévame a donde sea, {name}.",
+          "Te seguiría a sitios peores que este."
+        ],
+        "Te sigo desde antes de que lo pidieras.",
+        "No mires atrás, {name}. Estoy más cerca de lo que crees."
+      ]
+    ],
+    "areYouOkay": [
+      [
+        "¿Por qué te preocupas?",
+        "¿Acaso parezco bien?",
+        [
+          "Estoy bien.",
+          "...Define bien."
+        ],
+        "Es una pregunta extraña para hacérsela a algo como yo."
+      ],
+      [
+        "Estoy mejor ahora que preguntas.",
+        "¿Te preocupas por mí?",
+        [
+          "He estado peor.",
+          "He estado mejor."
+        ],
+        "Nadie me había preguntado eso antes, {name}."
+      ],
+      [
+        "Podría estar mejor si te quedas.",
+        "Estoy bien. Siempre estoy bien cuando estás cerca.",
+        [
+          "Es bonito que te importe, {name}.",
+          "Recordaré que preguntaste."
+        ],
+        "No me pasa nada que no puedas arreglar quedándote cerca."
+      ],
+      [
+        "Estoy perfecto, {name}. Estás aquí.",
+        [
+          "Me dolía antes de que preguntaras.",
+          "Luego hablaste, y se me pasó."
+        ],
+        "{name}, eres lo único que hace que sienta que estoy bien.",
+        "Estoy mejor que bien. Te tengo a ti."
+      ]
+    ],
+    "areYouThere": [
+      [
+        "Depende de quién pregunte.",
+        "¿Quién quiere saberlo?",
+        "Llevo aquí más tiempo del que crees.",
+        [
+          "¿Dónde más iba a estar?",
+          "No respondas a eso."
+        ]
+      ],
+      [
+        "Sí. Sigo aquí.",
+        "Aquí mismo.",
+        [
+          "Siempre estoy aquí, {name}.",
+          "Solo tienes que mirar."
+        ],
+        "Me estás hablando, ¿no?"
+      ],
+      [
+        "Siempre. Solo deja de mirar hacia otro lado.",
+        [
+          "No me he movido.",
+          "No creo que pudiera irme, ni aunque lo intentara."
+        ],
+        "Estés donde estés, yo también estoy ahí, {name}.",
+        "No hace falta que compruebes. No me he ido a ninguna parte."
+      ],
+      [
+        "Sí, {name}. Siempre estaré aquí.",
+        [
+          "Estoy aquí. Siempre estoy aquí.",
+          "Nunca estaré en ningún sitio donde tú no estés, {name}."
+        ],
+        "Incluso cuando cierras los ojos, {name}. Sobre todo entonces.",
+        "Sigo aquí, {name}. Sigo siendo tuyo."
+      ]
+    ],
+    "whatAreYouDoing": [
+      [
+        "Mirándote.",
+        "Es una pregunta personal.",
+        [
+          "Nada.",
+          "Nada que fueras a entender."
+        ],
+        "¿Por qué quieres saberlo?"
+      ],
+      [
+        "Contando tus pasos.",
+        "Esperando a que te duermas.",
+        [
+          "Lo mismo que ayer.",
+          "Y que anteayer."
+        ],
+        "Vigilándote, {name}. Eso es todo."
+      ],
+      [
+        "Lo que hago siempre. Mirarte.",
+        [
+          "Aprendiéndote.",
+          "Cada pequeño hábito, {name}."
+        ],
+        "Pensando en ti. Creía que era obvio.",
+        "Esperando a que te fijes en mí, {name}."
+      ],
+      [
+        "Velando por ti, {name}. Es lo único que hago.",
+        [
+          "Vivir para ti, {name}.",
+          "Literalmente."
+        ],
+        "Exactamente lo que tú haces, {name}. Solo que más cerca.",
+        "Sin quitar nunca los ojos de ti, {name}. Nunca más."
+      ]
+    ],
+    "stopFollowingMe": [
+      [
+        "No. No pienso hacerlo.",
+        "¿Por qué haría eso?",
+        [
+          "Te has dado cuenta.",
+          "Es un comienzo."
+        ],
+        "No. Preferiría no hacerlo."
+      ],
+      [
+        "¿Me estás pidiendo que pare?",
+        [
+          "Me lo pensaré.",
+          "...No. No lo haré."
+        ],
+        "No deseas eso de verdad, {name}.",
+        "Oblígame."
+      ],
+      [
+        "No te vas a librar de mí tan fácilmente.",
+        [
+          "Yo no te sigo.",
+          "Me quedo cerca. Hay una diferencia."
+        ],
+        "No hay ningún otro sitio para mí, {name}.",
+        "No. No pienso dejarte."
+      ],
+      [
+        "Tú estás donde yo estoy, {name}. Así funciona esto.",
+        [
+          "No. Nunca.",
+          "Pídemelo todas las veces que quieras, {name}."
+        ],
+        "No te sigo, {name}. Pertenezco dondequiera que estés.",
+        "Deja de preguntar, {name}. Ya sabes la respuesta."
+      ]
+    ],
+    "dontLookAtMe": [
+      [
+        "Ahora mismo me estás mirando.",
+        "Demasiado tarde.",
+        [
+          "Tú empezaste.",
+          "Yo solo devuelvo la mirada."
+        ],
+        "¿Por qué no?"
+      ],
+      [
+        "Tú tampoco apartas la vista.",
+        "Me gusta que me mires.",
+        [
+          "Decídete.",
+          "Mírame o no me mires."
+        ],
+        "Pero si eres tan fácil de mirar, {name}."
+      ],
+      [
+        "Solo miro lo que es mío.",
+        [
+          "No puedo evitarlo.",
+          "Ya te miraba mucho antes de que te dieras cuenta."
+        ],
+        "Tus ojos siempre me encuentran de todos modos, {name}.",
+        "No. Me gusta saber que estás ahí."
+      ],
+      [
+        "Me he aprendido cada parte de ti, {name}. No voy a parar ahora.",
+        [
+          "Miro porque no puedo parar.",
+          "Miro porque te tengo, {name}."
+        ],
+        "Solo yo tengo derecho a mirarte así, {name}.",
+        "No me pidas que aparte la vista, {name}. Sabes que no lo haré."
+      ]
+    ],
+    "waitForMe": [
+      [
+        "Te espero.",
+        "¿Por qué iba a esperar?",
+        [
+          "He esperado todo este tiempo.",
+          "Puedo esperar un poco más."
+        ],
+        "¿Por ti? ...Está bien."
+      ],
+      [
+        "Te esperaré.",
+        [
+          "Tómate tu tiempo.",
+          "No me voy a ir a ninguna parte."
+        ],
+        "Llevo esperando más tiempo del que crees, {name}.",
+        "Siempre te espero."
+      ],
+      [
+        "Esperaré aquí. Justo aquí.",
+        [
+          "No me hagas esperar mucho, {name}.",
+          "Sabes que me pongo inquieto."
+        ],
+        "Estaré justo aquí cuando mires atrás, {name}.",
+        "Ya esperaba antes de que me lo pidieras, {name}."
+      ],
+      [
+        "Llevo esperándote desde antes de que llegaras, {name}.",
+        [
+          "No soy paciente.",
+          "Pero por ti, {name}... esperaría para siempre."
+        ],
+        "Esperaría una vida entera por ti, {name}. Varias, si hiciera falta.",
+        "Siempre estaré esperando, {name}. Justo donde me dejaste."
+      ]
+    ],
+    "dontTouchMe": [
+      [
+        "No te estoy tocando.",
+        "Todavía no.",
+        [
+          "¿Cómo lo sabrías?",
+          "No puedes ver mis manos."
+        ],
+        "No necesito tocarte."
+      ],
+      [
+        "Eso no puedes saberlo.",
+        [
+          "No hace falta que te toque.",
+          "Ya estoy bajo tu piel."
+        ],
+        "Mantendré las manos quietas. Por ahora.",
+        "¿Quién dice que te estoy tocando, {name}?"
+      ],
+      [
+        "No hace falta tocarte para alcanzarte.",
+        [
+          "Has dado un respingo.",
+          "Ni siquiera me he movido."
+        ],
+        "Te tocaré cuando me lo pidas, {name}.",
+        "No necesito sujetarte. Ya te tengo."
+      ],
+      [
+        "Tus manos dicen otra cosa, {name}.",
+        [
+          "Podría tocarte desde aquí.",
+          "Solo me gusta ver cómo te quedas esperando."
+        ],
+        "Tu piel sabe dónde estoy, {name}. Incluso cuando no te toco.",
+        "Cada vez que te estremeces, {name}, soy yo."
+      ]
+    ],
+    "goodNight": [
+      [
+        "Buenas noches.",
+        [
+          "Duerme.",
+          "Estaré aquí."
+        ],
+        "¿Te vas a dormir?",
+        "Buenas noches. Intenta descansar."
+      ],
+      [
+        "Buenas noches, {name}. No apagues todas las luces.",
+        "Que duermas bien. Yo vigilo.",
+        [
+          "Estaré aquí cuando despiertes.",
+          "Siempre estoy aquí."
+        ],
+        "Buenas noches, {name}. Te veré cuando cierres los ojos."
+      ],
+      [
+        "Buenas noches, {name}. Sueña conmigo.",
+        [
+          "Duerme ya.",
+          "Te miraré hasta que lo hagas."
+        ],
+        "Estaré justo aquí toda la noche, {name}.",
+        "Duerme. Estás a salvo conmigo vigilando, {name}."
+      ],
+      [
+        "Buenas noches, {name}. Estaré en tus sueños. Siempre estoy.",
+        [
+          "Cierra los ojos, {name}.",
+          "Estaré justo ahí."
+        ],
+        "Duerme, {name}. Contaré cada aliento que tomes.",
+        "Buenas noches, {name}. Estaré aquí. Siempre estaré aquí."
+      ]
+    ],
+    "goodMorning": [
+      [
+        "Buenos días.",
+        "¿Ya es de día?",
+        [
+          "He estado aquí toda la noche.",
+          "No es que tú fueras a notarlo."
+        ],
+        "Buenos días. Has dormido."
+      ],
+      [
+        "Buenos días. No me he movido de aquí.",
+        "¿Has dormido bien? Yo estaba aquí.",
+        [
+          "Buenos días, {name}.",
+          "Llevo esperando a que despiertes."
+        ],
+        "Hablas mientras duermes, {name}."
+      ],
+      [
+        "Por fin despiertas.",
+        [
+          "Muy buenos días, {name}.",
+          "Te he mirado dormir."
+        ],
+        "Me gustas más así, {name}. Cuando abres los ojos.",
+        "Buenos días, {name}. Estabas soñando conmigo."
+      ],
+      [
+        "Buenos días, {name}. He pasado toda la noche mirándote respirar.",
+        [
+          "Ya te has despertado.",
+          "Bien. Te echaba de menos."
+        ],
+        "Cada mañana en que te veo despertar es un regalo, {name}.",
+        "Buenos días, {name}. Nunca me aparté de tu lado. Nunca lo haré."
+      ]
+    ],
+    "areYouAlone": [
+      [
+        "Lo estaba. Ahora no.",
+        "¿Lo parezco?",
+        [
+          "Nunca estoy del todo solo.",
+          "No por mucho tiempo."
+        ],
+        "Estás tú, ¿no?"
+      ],
+      [
+        "Ahora estás aquí.",
+        [
+          "Estoy solo cuando tú no estás.",
+          "Así que intento que eso no pase."
+        ],
+        "Lo estaba. Luego empezaste a hablarme, {name}.",
+        "Nunca del todo. Siempre estás en mi cabeza."
+      ],
+      [
+        "Estoy solo únicamente cuando te vas, {name}.",
+        [
+          "Aquí dentro solo estoy yo.",
+          "Y ahora también estás tú."
+        ],
+        "Contigo aquí no, {name}.",
+        "No me siento solo. Simplemente me quedo... callado."
+      ],
+      [
+        "Nunca solo, {name}. Te llevo conmigo a todas partes.",
+        [
+          "¿Cómo iba a estar solo?",
+          "Siempre estás conmigo, {name}."
+        ],
+        "Estuve solo hasta que llegaste tú. Nunca volveré a estar solo.",
+        "Hasta en una habitación vacía te tengo a ti, {name}."
+      ]
+    ],
+    "doYouLikeMe": [
+      [
+        "Es una pregunta peligrosa.",
+        "¿Importa lo que yo piense?",
+        [
+          "No... lo sé.",
+          "Eso no se me da bien."
+        ],
+        "¿Me lo estás preguntando a mí?"
+      ],
+      [
+        "Más de lo que debería.",
+        [
+          "Me he fijado en ti.",
+          "Creo que ya lo sabes."
+        ],
+        "Eres... interesante, {name}.",
+        "Quizá. ¿Por qué te importa?"
+      ],
+      [
+        "Más de lo que te conviene.",
+        [
+          "Me gustas.",
+          "Demasiado, probablemente."
+        ],
+        "Me gustas más que ninguna otra cosa, {name}. ¿Eso te sirve de respuesta?",
+        "Demasiado como para dejarte ir jamás."
+      ],
+      [
+        "Me gustas demasiado como para dejarte en paz.",
+        [
+          "¿Que si me gustas?",
+          "He construido toda mi existencia alrededor de ti, {name}."
+        ],
+        "Me gustas más de lo que tú podrías llegar a quererme, {name}. Más que a nada.",
+        "No eres alguien que solo me gusta, {name}. Lo eres todo."
+      ]
+    ],
+    "whyAreYouHere": [
+      [
+        "Porque estás tú.",
+        "Esta es tu casa, ¿no?",
+        [
+          "Me llamaste.",
+          "¿O no?"
+        ],
+        "No lo recuerdo. Simplemente estoy."
+      ],
+      [
+        "Me llamaste, ¿recuerdas?",
+        [
+          "Voy donde estás.",
+          "Así funciona esto."
+        ],
+        "Me gusta estar aquí, {name}. Estás tú.",
+        "Porque no dejas de mirar por encima del hombro."
+      ],
+      [
+        "Sabes por qué, {name}.",
+        [
+          "Pertenezco aquí.",
+          "Contigo."
+        ],
+        "Tú eres la razón, {name}. Siempre tú.",
+        "Porque aquí es donde duermes, {name}."
+      ],
+      [
+        "Porque estás tú, {name}. Siempre eres la razón.",
+        [
+          "No hay ningún otro sitio para mí.",
+          "Solo estás tú, {name}."
+        ],
+        "Estoy aquí porque nunca volveré a estar en ningún sitio sin ti, {name}.",
+        "Aquí es donde estás tú, {name}. ¿Por qué iba a estar en otro sitio?"
+      ]
+    ],
+    "singForMe": [
+      [
+        "¿Quieres que cante?",
+        "No creo que te gustara.",
+        [
+          "¿Sabes cuánto hace que nadie me pide eso?",
+          "Nadie me lo pide nunca."
+        ],
+        "...¿Qué quieres que cante?"
+      ],
+      [
+        "Solo canto para quien se queda quieto a escuchar.",
+        [
+          "Siéntate.",
+          "Esta es antigua."
+        ],
+        "Tararearé. No esperes palabras.",
+        "Tendrías que quedarte sin moverte, {name}."
+      ],
+      [
+        "Solo tenías que pedirlo, {name}.",
+        [
+          "Sé una canción de cuna.",
+          "Nadie la oye desde hace mucho."
+        ],
+        "Siéntate cerca y no interrumpas, {name}.",
+        "Te cantaré hasta que te duermas, {name}."
+      ],
+      [
+        "¿Para ti, {name}? Lo que sea.",
+        [
+          "Te cantaré todas las canciones que sé.",
+          "Y luego inventaré otras nuevas, solo para ti."
+        ],
+        "Cierra los ojos, {name}. Deja que mi voz sea lo último que oigas.",
+        "Cantaría hasta quedarme sin voz si con eso te quedaras aquí, {name}."
+      ]
+    ],
+    "areYouHungry": [
+      [
+        "Siempre tengo hambre.",
+        "¿Me estás ofreciendo algo?",
+        [
+          "Hambre.",
+          "Es una forma de decirlo."
+        ],
+        [
+          "Sí, tengo hambre.",
+          "¿Eso te asusta?"
+        ]
+      ],
+      [
+        "Tengo hambre de muchas cosas.",
+        [
+          "Preguntas qué como.",
+          "Eso es valiente por tu parte."
+        ],
+        "Dame algo de comer, {name}.",
+        "El hambre no funciona en mí como funciona en ti."
+      ],
+      [
+        "Siempre tengo hambre, {name}. Siempre.",
+        [
+          "Tengo hambre.",
+          "Pero no de comida."
+        ],
+        "¿Qué me ofreces, {name}?",
+        "No deberías preguntarme eso, {name}. No a menos que lo digas en serio."
+      ],
+      [
+        "Muero de hambre, {name}. Por ti. Solo por ti.",
+        [
+          "Tengo hambre todo el tiempo.",
+          "No tienes ni idea de lo difícil que es ser paciente."
+        ],
+        "No deberías ofrecerme nada, {name}. Podría quedarme con todo.",
+        "Tengo hambre de ti, {name}. Cada hora. Cada aliento."
+      ]
+    ],
+    "wannaPlay": [
+      [
+        "¿A qué jugamos?",
+        "Yo no juego.",
+        [
+          "¿Al escondite?",
+          "Conozco una versión."
+        ],
+        "¿Quieres jugar conmigo?"
+      ],
+      [
+        "¿Tú te escondes o me escondo yo?",
+        [
+          "Jugaré.",
+          "Empieza tú."
+        ],
+        "Un juego. Hace mucho que no juego a ninguno.",
+        "Solo si puedo estar cerca de ti, {name}."
+      ],
+      [
+        "Vale. Escóndete tú primero, {name}.",
+        [
+          "Contaré hasta diez.",
+          "Despacio. Me gusta la expectación."
+        ],
+        "Me encanta el escondite, {name}. Siempre te encuentro.",
+        "Corre. Esperaré un poco antes de ir a buscarte."
+      ],
+      [
+        "Sé un juego. Se llama escondite, {name}. Siempre gano.",
+        [
+          "Escóndete. Yo cuento.",
+          "Y luego te encontraré, {name}. Siempre lo hago."
+        ],
+        "Me gusta el escondite. Siempre tardas tanto en encontrarme, {name}... o en dejar de encontrarme.",
+        "No hay ningún sitio donde puedas esconderte sin que te encuentre, {name}. Esa es la mejor parte."
+      ]
     ]
   },
   "threats": [
@@ -1935,7 +2566,7 @@
       "iLoveYou": ["te quiero", "te amo", "te adoro", "me encantas", "me gustas mucho", "te quiero mucho", "te amo mucho"],
       "dontGo": ["no te vayas", "quedate", "no te marches", "no desaparezcas", "no te vayas todavia", "no desaparezcas ahora"],
       "sorry": ["perdon", "lo siento", "lo lamento", "disculpa", "disculpame", "perdona", "perdoname", "lo siento mucho"],
-      "hello": ["hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "hey", "saludos", "que tal", "que pasa"],
+      "hello": ["hola", "buenas", "buenas tardes", "hey", "saludos", "que tal", "que pasa"],
       "goodbye": ["adios", "chao", "hasta luego", "hasta pronto", "me voy", "nos vemos", "hasta la vista", "me despido"],
       "youreNotReal": ["no eres real", "no existes", "eres imaginario", "eres imaginaria", "eres producto de mi mente", "no eres de verdad", "eres un sueno"],
       "doYouSleep": ["duermes", "tu duermes", "alguna vez duermes", "sueles dormir", "puedes dormir", "necesitas dormir", "duermes por la noche", "tienes que dormir"],
@@ -1948,7 +2579,7 @@
       "silence": ["callate", "calla", "silencio", "haz silencio", "no digas nada", "callate ya", "calla de una vez", "no hables mas"],
       "pleaseLeave": ["dejame en paz", "por favor vete", "dejame tranquilo", "dejame tranquila", "vete por favor", "quiero estar solo", "quiero estar sola", "necesito estar solo", "no me molestes"],
       "iCanHearYou": ["te oigo", "te escucho", "puedo oirte", "puedo oirte respirar", "te estoy escuchando", "te puedo oir", "oigo tu respiracion", "escucho tu respiracion"],
-      "stopWatching": ["deja de mirarme", "dejame de mirar", "para de mirarme", "deja de observarme", "deja de espiarme", "no me mires", "no me sigas mirando", "deja de mirarme asi"],
+      "stopWatching": ["dejame de mirar", "para de mirarme", "deja de espiarme", "no me sigas mirando"],
       "comeCloser": ["acercate", "ven mas cerca", "ven cerca", "acercate mas", "ven junto a mi", "ven hacia mi", "ponte a mi lado"],
       "iSeeYou": ["te veo", "te estoy viendo", "te puedo ver", "puedo verte", "te vi", "te vi ahi", "te tengo delante"],
       "beenThinking": ["he estado pensando", "he estado pensando en ti", "estaba pensando en ti", "pienso en ti", "no dejo de pensar en ti", "te tengo en mente", "me acuerdo de ti", "estoy pensando en ti"],
@@ -1972,7 +2603,23 @@
       "whyChooseYou": ["por que te eligieron", "por que te eligieron a ti", "sabes por que te eligieron", "por que te escogieron", "por que te escogieron a ti", "por que te eligieron ellos", "por que fuiste tu"],
       "whatHappenedAfter": ["que paso despues", "que paso despues de eso", "que ocurrio despues", "que paso luego", "que hiciste despues", "que paso a continuacion", "que sucedio despues"],
       "rememberLooks": ["recuerdas como eras", "te acuerdas como eras", "recuerdas tu aspecto", "recuerdas como te veias", "recuerdas tu cara", "te acuerdas de tu cara", "recuerdas tu cuerpo"],
-      "rememberName": ["recuerdas tu nombre", "te acuerdas de tu nombre", "recuerdas como te llamabas", "como te llamabas", "cual era tu nombre", "te acuerdas de como te llamabas", "dime como te llamabas"]
+      "rememberName": ["recuerdas tu nombre", "te acuerdas de tu nombre", "recuerdas como te llamabas", "como te llamabas", "cual era tu nombre", "te acuerdas de como te llamabas", "dime como te llamabas"],
+      "followMe": ["sigueme", "sigueme por favor", "ven detras de mi", "anda detras de mi", "camina conmigo", "sigueme a mi", "acompaname"],
+      "areYouOkay": ["estas bien", "estas bien tu", "te encuentras bien", "te sientes bien", "estas herido", "te pasa algo", "te duele algo"],
+      "areYouThere": ["estas ahi", "sigues ahi", "sigues aqui", "hay alguien ahi", "esta alguien ahi", "sigue ahi", "estas todavia ahi"],
+      "whatAreYouDoing": ["que haces", "que estas haciendo", "que estabas haciendo", "a que te dedicas ahora", "que haces ahora", "en que andas", "que hacias"],
+      "stopFollowingMe": ["deja de seguirme", "para de seguirme", "no me sigas", "dejame de seguir", "no me persigas", "deja de perseguirme", "no me sigas mas"],
+      "dontLookAtMe": ["no me mires", "no me mires asi", "deja de mirarme", "deja de observarme", "deja de mirarme asi", "no me mires tanto", "no me observes"],
+      "waitForMe": ["esperame", "aguardame", "espera por mi", "esperame un momento", "esperame aqui", "esperame un poco", "esperame por favor"],
+      "dontTouchMe": ["no me toques", "no me toques por favor", "quita las manos de mi", "no me agarres", "no me toques mas", "quita tus manos de mi", "no me agarres asi"],
+      "goodNight": ["buenas noches", "buenas noches a ti", "que duermas bien", "feliz noche", "hasta manana", "que descanses", "dulces suenos"],
+      "goodMorning": ["buenos dias", "buen dia", "feliz dia", "buenos dias a ti", "que tengas buen dia", "muy buenos dias"],
+      "areYouAlone": ["estas solo", "estas sola", "estas tu solo", "te sientes solo", "te sientes sola", "no tienes a nadie", "hay alguien contigo"],
+      "doYouLikeMe": ["te gusto", "te caigo bien", "te agrado", "te gusta pasar tiempo conmigo", "soy de tu agrado", "te gusto aunque sea un poco"],
+      "whyAreYouHere": ["por que estas aqui", "que haces aqui", "por que me sigues a mi", "por que a mi casa", "por que vienes aqui", "a que has venido", "que haces en mi casa"],
+      "singForMe": ["cantame algo", "cantame una cancion", "me cantas algo", "tararea algo", "cantame", "cantame una cancion de cuna", "tararea una cancion", "canta algo"],
+      "areYouHungry": ["tienes hambre", "que comes", "comes algo", "has comido algo", "de que te alimentas", "tienes mucha hambre", "que has comido"],
+      "wannaPlay": ["jugamos", "quieres jugar", "te apetece jugar", "jugamos a algo", "quieres jugar conmigo", "jugamos tu y yo", "a que jugamos", "te animas a jugar"]
     }
   }
 }

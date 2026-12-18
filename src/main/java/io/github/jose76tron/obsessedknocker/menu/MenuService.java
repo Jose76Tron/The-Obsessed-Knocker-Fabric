@@ -42,8 +42,11 @@ public final class MenuService {
 			"hello", "goodbye", "youreNotReal", "doYouSleep", "areYouFollowing", "thankYou", "yes", "no", "iMissYou", "proveIt"};
 	public static final String[] PAGE3_CATS = {null, null, "silence", "pleaseLeave", "iCanHearYou", "stopWatching",
 			"comeCloser", "iSeeYou", "beenThinking", "needFood", "goingMining", "builtHouse"};
-	public static final String[] PAGE4_CATS = {null, "missedYou", "stayWithMe", "notYours", "youScareMe", "whatAreYou",
+	public static final String[] PAGE4_CATS = {null, null, "missedYou", "stayWithMe", "notYours", "youScareMe", "whatAreYou",
 			"doneBefore", "caughtYou", "pathetic", "whereDay", "tellTrue", "findVillage", "findCave"};
+	public static final String[] PAGE5_CATS = {null, "followMe", "areYouOkay", "areYouThere", "whatAreYouDoing",
+			"stopFollowingMe", "dontLookAtMe", "waitForMe", "dontTouchMe", "goodNight", "goodMorning", "areYouAlone",
+			"doYouLikeMe", "whyAreYouHere", "singForMe", "areYouHungry", "wannaPlay"};
 	public static final String[] EVENT_CATS = {"wereYouHuman", "whatDidTheyDo", "whyChooseYou", "whatHappenedAfter",
 			"rememberLooks", "rememberName"};
 
@@ -66,7 +69,7 @@ public final class MenuService {
 
 	public static void openMenu(ServerPlayer player, int page) {
 		refreshConversation(player);
-		page = Math.max(1, Math.min(4, page));
+		page = Math.max(1, Math.min(5, page));
 		STATES.put(player.getUUID(), new MenuState("main", page));
 		ModLanguage language = KnockerLang.of(player);
 		String title = Translations.text(language, "ui.menu_title");
@@ -177,14 +180,25 @@ public final class MenuService {
 					handleCategory(player, PAGE3_CATS[selection]);
 				}
 			}
-			default -> {
+			case 4 -> {
 				if (selection == 0) {
 					openMenu(player, 3);
+				} else if (selection == 1) {
+					openMenu(player, 5);
 				} else if (selection < PAGE4_CATS.length) {
 					STATES.remove(player.getUUID());
 					handleCategory(player, PAGE4_CATS[selection]);
 				}
 			}
+			case 5 -> {
+				if (selection == 0) {
+					openMenu(player, 4);
+				} else if (selection < PAGE5_CATS.length) {
+					STATES.remove(player.getUUID());
+					handleCategory(player, PAGE5_CATS[selection]);
+				}
+			}
+			default -> STATES.remove(player.getUUID());
 		}
 	}
 
