@@ -90,5 +90,29 @@
         "stream": true
       }
     ]
+  },
+  "knocker.music_lullaby": {
+    "sounds": [
+      {
+        "name": "obsessedknocker:mob/scary_knocker/music/music_box_lullaby",
+        "stream": true
+      }
+    ]
+  },
+  "knocker.music_shadows": {
+    "sounds": [
+      {
+        "name": "obsessedknocker:mob/scary_knocker/music/music_box_shadows",
+        "stream": true
+      }
+    ]
+  },
+  "knocker.music_day": {
+    "sounds": [
+      {
+        "name": "obsessedknocker:mob/scary_knocker/music/music_box_daylight",
+        "stream": true
+      }
+    ]
   }
 }

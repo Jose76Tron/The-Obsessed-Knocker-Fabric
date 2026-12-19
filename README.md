@@ -53,9 +53,12 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.2.7.jar`](di
 
 ### Música de ambiente
 
-- Mientras hay una **visita natural activa** (de noche o de día) y el Knocker está cargado cerca de ti (≤96 bloques), suena en bucle una **música de caja de música muy sutil y algo inquietante** (128 s, con notas de caja de música ligeramente desafinadas, un zumbido grave, aire y reverberación; `knocker.music` → `music_box_ambient.ogg`). Las noches en que viene el Knocker **se reconocen por la música**.
-- **Sustituye a la música de Minecraft:** si había música sonando se corta al empezar y no deja que empiece otra mientras dura; al terminar la visita (o si el Knocker desaparece) se desvanece y Minecraft vuelve a su ritmo normal.
-- Entra con un fundido suave (~3,5 s) y sale en ~2 s; de noche suena a volumen 0,8 y de día más bajita (0,45). Respeta el deslizador de música del juego. No suena con Knockers `bypass` (menú/huevo) ni con invocaciones de `/summon`.
+- Mientras hay una **visita natural activa** (de noche o de día) y el Knocker está cargado cerca de ti (≤96 bloques), suena en bucle una **música de caja de música muy sutil y algo inquietante** (notas ligeramente desafinadas, zumbido grave, aire y reverberación). Las noches en que viene el Knocker **se reconocen por la música**.
+- **4 pistas distintas:**
+  - **Noche (se elige al azar entre las tres, sin repetir la misma dos visitas seguidas):** `knocker.music` → `music_box_ambient.ogg` (128 s, nana nocturna en Re menor con campanillas y pad), `knocker.music_lullaby` → `music_box_lullaby.ogg` (120 s, caja de música frágil en La menor a ritmo de vals 3/4, 54 BPM, con notas fantasma), `knocker.music_shadows` → `music_box_shadows.ogg` (100 s, más tensa: campanillas muy espaciadas, tritono, pulsos graves de corazón y reverberación larga).
+  - **Día (cuando te persigue/sigue el seguidor diurno):** `knocker.music_day` → `music_box_daylight.ogg` (106,7 s, melodía de caja de música más juguetona-inquietante en Mi dórico a 72 BPM con pasitos «de puntillas» alternando izquierda/derecha).
+- **Sustituye a la música de Minecraft:** si había música sonando se corta al empezar y no deja que empiece otra mientras dura; al terminar la visita (o si el Knocker desaparece) se desvanece y Minecraft vuelve a su ritmo normal. Si cambia el tipo de visita en caliente (día↔noche) cambia de pista.
+- Entra con un fundido suave (~3,5 s) y sale en ~2 s; de noche suena a volumen 0,8 y de día a 0,6 (más presente que antes para que se note cuando te sigue a plena luz). Respeta el deslizador de música del juego. No suena con Knockers `bypass` (menú/huevo) ni con invocaciones de `/summon`.
 
 ### Pedirle lo que tiene en la mano
 
@@ -194,9 +197,9 @@ Para probar en desarrollo:
   - `item/WhisperItem.java`, `util/` – objeto y utilidades.
 - `src/client/java/io/github/jose76tron/obsessedknocker/client/`
   - `KnockerModel.java`, `KnockerRenderer.java`, `KnockerRenderState.java` – modelo y render.
-  - `KnockerAmbientMusic.java` – música de ambiente en bucle (caja de música) mientras hay una visita natural cerca; sustituye a la música de Minecraft y hace fundido de entrada/salida.
+  - `KnockerAmbientMusic.java` – música de ambiente en bucle mientras hay una visita natural cerca: 3 pistas nocturnas al azar (sin repetir seguidas) y 1 pista diurna propia para el seguidor; sustituye a la música de Minecraft y hace fundido de entrada/salida.
   - `KnockerScreen.java` – pantalla tipo formulario (título, cuerpo y botones; 2 columnas en páginas con más de 8 botones).
-- `src/main/resources/assets/obsessedknocker/` – texturas, sonidos OGG originales + `sounds/mob/scary_knocker/music/music_box_ambient.ogg` (música de ambiente de 128 s), `sounds.json`, idiomas de Minecraft (`en_us`, `es_es`, `es_mx`, `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve`), modelos de objeto, icono, y `i18n/en.json` + `i18n/es.json` con todo el contenido traducido.
+- `src/main/resources/assets/obsessedknocker/` – texturas, sonidos OGG originales + `sounds/mob/scary_knocker/music/` con las 4 pistas (`music_box_ambient.ogg` 128 s, `music_box_lullaby.ogg` 120 s, `music_box_shadows.ogg` 100 s, `music_box_daylight.ogg` 106,7 s), `sounds.json`, idiomas de Minecraft (`en_us`, `es_es`, `es_mx`, `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve`), modelos de objeto, icono, y `i18n/en.json` + `i18n/es.json` con todo el contenido traducido.
 
 ## Notas sobre la conversión y diferencias con el addon de Bedrock
 

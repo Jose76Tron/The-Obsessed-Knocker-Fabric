@@ -20,6 +20,9 @@ public final class ModSounds {
 	public static final SoundEvent KNOCKER_SOUNDDOOR = register("knocker.sounddoor");
 	public static final SoundEvent KNOCKER_SOUNDWINDOW = register("knocker.soundwindow");
 	public static final SoundEvent KNOCKER_MUSIC = register("knocker.music");
+	public static final SoundEvent KNOCKER_MUSIC_LULLABY = register("knocker.music_lullaby");
+	public static final SoundEvent KNOCKER_MUSIC_SHADOWS = register("knocker.music_shadows");
+	public static final SoundEvent KNOCKER_MUSIC_DAY = register("knocker.music_day");
 
 	private ModSounds() {
 	}

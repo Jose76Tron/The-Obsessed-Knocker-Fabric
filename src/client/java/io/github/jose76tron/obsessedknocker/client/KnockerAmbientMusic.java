@@ -6,21 +6,30 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Client-side ambient music tied to natural Knocker visits.
  *
  * While a natural visit is active and the Knocker is loaded near the player, a subtle
- * music-box loop (KNOCKER_MUSIC) fades in and replaces vanilla background music; when the
- * visit ends (or the Knocker leaves) it fades out. Nights with a visit are also recognizable
- * by the music. The track is a bit louder during night visits than during day visits.
+ * music-box loop fades in and replaces vanilla background music; when the visit ends
+ * (or the Knocker leaves) it fades out.
+ *
+ * Tracks:
+ * - Night visits pick at random among three night tracks (never the same one twice in a row).
+ * - Day visits (the walking follower chasing/following you in daylight) play a dedicated
+ *   playful-creepy tiptoe music-box track at a clearly audible volume.
  */
 public final class KnockerAmbientMusic {
+	private static final SoundEvent[] NIGHT_TRACKS = {
+			ModSounds.KNOCKER_MUSIC, ModSounds.KNOCKER_MUSIC_LULLABY, ModSounds.KNOCKER_MUSIC_SHADOWS
+	};
 	private static final float NIGHT_VOLUME = 0.80F;
-	private static final float DAY_VOLUME = 0.45F;
+	private static final float DAY_VOLUME = 0.60F;
 	private static final int FADE_IN_TICKS = 70;
 	private static final int FADE_OUT_TICKS = 45;
 	private static final double HEAR_RANGE = 96.0;
@@ -31,6 +40,10 @@ public final class KnockerAmbientMusic {
 	private static float currentVolume;
 	private static float lastTarget;
 	private static int soundTicks;
+	/** 1 = night pool, 2 = daytime follower track. */
+	private static int activeMode;
+	private static String activeTrackId = "";
+	private static int lastNightTrack = -1;
 
 	private KnockerAmbientMusic() {
 	}
@@ -44,26 +57,36 @@ public final class KnockerAmbientMusic {
 		return activeSound != null;
 	}
 
+	/** Identifier of the sound event currently chosen (e.g. "obsessedknocker:knocker.music_day"), or "". */
+	public static String currentTrackId() {
+		return activeTrackId;
+	}
+
 	private static void tick(Minecraft mc) {
-		float target = targetVolume(mc);
-		boolean shouldPlay = target > 0.0F;
+		int mode = targetMode(mc);
+		boolean shouldPlay = mode != 0;
+		float target = mode == 1 ? NIGHT_VOLUME : (mode == 2 ? DAY_VOLUME : 0.0F);
 
 		if (shouldPlay) {
 			// Replace any vanilla background music that is playing, and keep it from taking over.
 			if (mc.getMusicManager().getCurrentMusicTranslationKey() != null) {
 				mc.getMusicManager().stopPlaying();
 			}
-			boolean needStart = activeSound == null;
+			boolean modeChanged = activeSound != null && activeMode != mode;
+			boolean needStart = activeSound == null || modeChanged;
 			if (!needStart && soundTicks > RESTART_CHECK_TICKS && !mc.getSoundManager().isActive(activeSound)) {
 				needStart = true;
 			}
 			if (needStart) {
 				stopSound(mc);
-				activeSound = new KnockerMusicSound();
-				soundTicks = 0;
-				if (lastTarget <= 0.0F) {
+				if (modeChanged || lastTarget <= 0.0F) {
 					currentVolume = 0.0F;
 				}
+				SoundEvent track = chooseTrack(mode);
+				activeSound = new KnockerMusicSound(track);
+				activeTrackId = track.location().toString();
+				activeMode = mode;
+				soundTicks = 0;
 				mc.getSoundManager().play(activeSound);
 			}
 			lastTarget = target;
@@ -78,27 +101,48 @@ public final class KnockerAmbientMusic {
 				stopSound(mc);
 				currentVolume = 0.0F;
 				lastTarget = 0.0F;
+				activeMode = 0;
+				activeTrackId = "";
 			} else {
 				activeSound.setFadeVolume(currentVolume);
 			}
 		}
 	}
 
-	private static float targetVolume(Minecraft mc) {
+	private static SoundEvent chooseTrack(int mode) {
+		if (mode == 2) {
+			return ModSounds.KNOCKER_MUSIC_DAY;
+		}
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+		int idx = random.nextInt(NIGHT_TRACKS.length);
+		if (NIGHT_TRACKS.length > 1 && idx == lastNightTrack) {
+			idx = (idx + 1 + random.nextInt(NIGHT_TRACKS.length - 1)) % NIGHT_TRACKS.length;
+		}
+		lastNightTrack = idx;
+		return NIGHT_TRACKS[idx];
+	}
+
+	/** 0 = no natural visit nearby, 1 = night visit, 2 = day visit (night wins if both). */
+	private static int targetMode(Minecraft mc) {
 		if (mc.player == null || mc.level == null || mc.player.isSpectator()) {
-			return 0.0F;
+			return 0;
 		}
 		try {
 			List<KnockerEntity> nearby = mc.level.getEntitiesOfClass(KnockerEntity.class,
 					mc.player.getBoundingBox().inflate(HEAR_RANGE),
 					k -> k.isAlive() && !k.isRemoved() && k.getVisitKind() > 0);
-			float target = 0.0F;
+			int mode = 0;
 			for (KnockerEntity k : nearby) {
-				target = Math.max(target, k.getVisitKind() == 1 ? NIGHT_VOLUME : DAY_VOLUME);
+				if (k.getVisitKind() == 1) {
+					return 1;
+				}
+				if (k.getVisitKind() == 2) {
+					mode = 2;
+				}
 			}
-			return target;
+			return mode;
 		} catch (Exception e) {
-			return 0.0F;
+			return 0;
 		}
 	}
 
@@ -114,8 +158,8 @@ public final class KnockerAmbientMusic {
 
 	/** Looping stereo music-bed sound on the MUSIC channel, unaffected by 3D attenuation. */
 	private static final class KnockerMusicSound extends AbstractSoundInstance {
-		private KnockerMusicSound() {
-			super(ModSounds.KNOCKER_MUSIC, SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+		private KnockerMusicSound(SoundEvent soundEvent) {
+			super(soundEvent, SoundSource.MUSIC, SoundInstance.createUnseededRandom());
 			this.looping = true;
 			this.relative = true;
 			this.volume = 0.0F;
