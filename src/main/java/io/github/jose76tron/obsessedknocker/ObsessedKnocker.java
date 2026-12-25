@@ -3,6 +3,7 @@ package io.github.jose76tron.obsessedknocker;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
 import io.github.jose76tron.obsessedknocker.chat.ChatService;
 import io.github.jose76tron.obsessedknocker.game.KnockerManager;
+import io.github.jose76tron.obsessedknocker.game.KnockerMoodManager;
 import io.github.jose76tron.obsessedknocker.i18n.KnockerLang;
 import io.github.jose76tron.obsessedknocker.menu.MenuService;
 import io.github.jose76tron.obsessedknocker.network.MenuSelectPayload;
@@ -13,6 +14,8 @@ import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerScheduler;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -21,7 +24,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,7 +70,22 @@ public class ObsessedKnocker implements ModInitializer {
 			if (player != null) {
 				MenuService.clearPlayer(player.getUUID());
 				ChatService.clearPlayer(player.getUUID());
+				KnockerMoodManager.clearPlayer(player.getUUID());
 			}
+		});
+
+		// ---------------------------------------------------------------- jealousy hooks (petting pets / talking to villagers)
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+			if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
+				KnockerMoodManager.onPlayerInteractEntity(serverPlayer, serverLevel, entity);
+			}
+			return InteractionResult.PASS;
+		});
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+			if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
+				KnockerMoodManager.onPlayerInteractEntity(serverPlayer, serverLevel, entity);
+			}
+			return InteractionResult.PASS;
 		});
 
 		// ---------------------------------------------------------------- .lang chat command (per-player language)

@@ -114,5 +114,25 @@
         "stream": true
       }
     ]
+  },
+  "knocker.sing_short": {
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/sing/sing_short"
+    ]
+  },
+  "knocker.sing_long": {
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/sing/sing_long"
+    ]
+  },
+  "knocker.knock_polite": {
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/fx/knock_polite"
+    ]
+  },
+  "knocker.huff": {
+    "sounds": [
+      "obsessedknocker:mob/scary_knocker/fx/huff"
+    ]
   }
 }

@@ -28,6 +28,8 @@ public final class KnockerConfig {
 	private static final String KEY_DAY_STALK_EXTRA_RANDOM_DAYS = "day_stalk_extra_random_days";
 	private static final String KEY_DAY_STALK_DURATION_SECONDS = "day_stalk_duration_seconds";
 	private static final String KEY_NIGHT_CHANCE_AFTER_DAY_STALK = "night_chance_after_day_stalk";
+	private static final String KEY_NOON_KNOCK_ENABLED = "noon_knock_enabled";
+	private static final String KEY_NOON_KNOCK_CHANCE_PER_DAY = "noon_knock_chance_per_day";
 
 	private static final boolean DEFAULT_ALLOW_NATURAL_SPAWN = true;
 	private static final double DEFAULT_SPAWN_CHANCE_PER_NIGHT = 0.25;
@@ -42,6 +44,8 @@ public final class KnockerConfig {
 	private static final int DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS = 4;
 	private static final int DEFAULT_DAY_STALK_DURATION_SECONDS = 120;
 	private static final double DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK = 0.90;
+	private static final boolean DEFAULT_NOON_KNOCK_ENABLED = true;
+	private static final double DEFAULT_NOON_KNOCK_CHANCE_PER_DAY = 0.12;
 
 	private static final double SPAWN_CHANCE_MIN = 0.0;
 	private static final double SPAWN_CHANCE_MAX = 1.0;
@@ -63,6 +67,8 @@ public final class KnockerConfig {
 	private static final int DAY_STALK_DURATION_MAX = 600;
 	private static final double NIGHT_CHANCE_AFTER_DAY_STALK_MIN = 0.0;
 	private static final double NIGHT_CHANCE_AFTER_DAY_STALK_MAX = 1.0;
+	private static final double NOON_KNOCK_CHANCE_MIN = 0.0;
+	private static final double NOON_KNOCK_CHANCE_MAX = 1.0;
 
 	private static volatile boolean allowNaturalSpawn = DEFAULT_ALLOW_NATURAL_SPAWN;
 	private static volatile double spawnChancePerNight = DEFAULT_SPAWN_CHANCE_PER_NIGHT;
@@ -77,6 +83,8 @@ public final class KnockerConfig {
 	private static volatile int dayStalkExtraRandomDays = DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS;
 	private static volatile int dayStalkDurationSeconds = DEFAULT_DAY_STALK_DURATION_SECONDS;
 	private static volatile double nightChanceAfterDayStalk = DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK;
+	private static volatile boolean noonKnockEnabled = DEFAULT_NOON_KNOCK_ENABLED;
+	private static volatile double noonKnockChancePerDay = DEFAULT_NOON_KNOCK_CHANCE_PER_DAY;
 
 	private KnockerConfig() {
 	}
@@ -95,6 +103,8 @@ public final class KnockerConfig {
 		dayStalkExtraRandomDays = DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS;
 		dayStalkDurationSeconds = DEFAULT_DAY_STALK_DURATION_SECONDS;
 		nightChanceAfterDayStalk = DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK;
+		noonKnockEnabled = DEFAULT_NOON_KNOCK_ENABLED;
+		noonKnockChancePerDay = DEFAULT_NOON_KNOCK_CHANCE_PER_DAY;
 	}
 
 	public static synchronized void load(JsonObject root, Path source) {
@@ -126,6 +136,9 @@ public final class KnockerConfig {
 				DAY_STALK_DURATION_MIN, DAY_STALK_DURATION_MAX, source);
 		nightChanceAfterDayStalk = readDouble(root, KEY_NIGHT_CHANCE_AFTER_DAY_STALK, DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK,
 				NIGHT_CHANCE_AFTER_DAY_STALK_MIN, NIGHT_CHANCE_AFTER_DAY_STALK_MAX, source);
+		noonKnockEnabled = readBoolean(root, KEY_NOON_KNOCK_ENABLED, DEFAULT_NOON_KNOCK_ENABLED, source);
+		noonKnockChancePerDay = readDouble(root, KEY_NOON_KNOCK_CHANCE_PER_DAY, DEFAULT_NOON_KNOCK_CHANCE_PER_DAY,
+				NOON_KNOCK_CHANCE_MIN, NOON_KNOCK_CHANCE_MAX, source);
 	}
 
 	/** Complete template (language + every gameplay key) used when creating the config file. */
@@ -145,6 +158,8 @@ public final class KnockerConfig {
 		json.addProperty(KEY_DAY_STALK_EXTRA_RANDOM_DAYS, DEFAULT_DAY_STALK_EXTRA_RANDOM_DAYS);
 		json.addProperty(KEY_DAY_STALK_DURATION_SECONDS, DEFAULT_DAY_STALK_DURATION_SECONDS);
 		json.addProperty(KEY_NIGHT_CHANCE_AFTER_DAY_STALK, DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK);
+		json.addProperty(KEY_NOON_KNOCK_ENABLED, DEFAULT_NOON_KNOCK_ENABLED);
+		json.addProperty(KEY_NOON_KNOCK_CHANCE_PER_DAY, DEFAULT_NOON_KNOCK_CHANCE_PER_DAY);
 		return json;
 	}
 
@@ -221,6 +236,16 @@ public final class KnockerConfig {
 
 	public static int maxDayGapDays() {
 		return 1 + dayStalkMinDaysBetween + dayStalkExtraRandomDays;
+	}
+
+	// ------------------------------------------------------------------ noon visit (polite door knock + gift)
+
+	public static boolean noonKnockEnabled() {
+		return noonKnockEnabled;
+	}
+
+	public static double noonKnockChancePerDay() {
+		return noonKnockChancePerDay;
 	}
 
 	// ------------------------------------------------------------------ tolerant readers

@@ -9,6 +9,7 @@ import io.github.jose76tron.obsessedknocker.i18n.ModLanguage;
 import io.github.jose76tron.obsessedknocker.i18n.Translations;
 import io.github.jose76tron.obsessedknocker.network.OpenMenuPayload;
 import io.github.jose76tron.obsessedknocker.registry.ModEntities;
+import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerScheduler;
 import io.github.jose76tron.obsessedknocker.util.KnockerUtil;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -16,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -333,9 +335,97 @@ public final class MenuService {
 			awardBond(player, server, category, gain, fromChat);
 			return;
 		}
+		if (category.equals("followMe")) {
+			handleFollowMe(player, tier, language);
+			awardBond(player, server, category, gain, fromChat);
+			return;
+		}
+		if (category.equals("stopFollowingMe") && handleStopFollowing(player, tier, language)) {
+			awardBond(player, server, category, gain, fromChat);
+			return;
+		}
+		if (category.equals("singForMe")) {
+			handleSingForMe(player, tier, language);
+			awardBond(player, server, category, gain, fromChat);
+			return;
+		}
 
 		sayEntry(player, Dialogue.pick(language, category, tier), tier, fromChat);
 		awardBond(player, server, category, gain, fromChat);
+	}
+
+	// ------------------------------------------------------------------ orders: follow me / sing for me
+
+	/** Nearest Knocker that can accept a follow / sing order (bypass, natural night visit, ...). */
+	private static KnockerEntity findCommandKnocker(ServerLevel level, ServerPlayer player, double radius) {
+		KnockerEntity best = null;
+		double bestDist = radius * radius;
+		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER,
+				e -> e.isAlive() && !e.isRemoved() && e.isCommandable())) {
+			double d = k.distanceToSqr(player);
+			if (d <= bestDist) {
+				bestDist = d;
+				best = k;
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * "Sígueme" / "Follow me": depends on the bond tier, both the chance to obey (25 % / 55 % / 85 % /
+	 * 100 %) and how long the Knocker follows (20 s / 1 min / 3 min / 6 min). While following he
+	 * walks right behind the player, opens doors and catches up silently if left behind.
+	 */
+	private static void handleFollowMe(ServerPlayer player, int tier, ModLanguage language) {
+		KnockerEntity knocker = findCommandKnocker(player.level(), player, 24.0);
+		if (knocker == null) {
+			sayLine(player, Translations.pick(language, "follow.noKnocker"), tier, false);
+			return;
+		}
+		if (player.getRandom().nextDouble() < KnockerEntity.followChance(tier)) {
+			knocker.startFollowing(player, KnockerEntity.followTicks(tier));
+			sayLine(player, Translations.pick(language, "follow.obey"), tier, false);
+		} else {
+			sayLine(player, Translations.pick(language, "follow.refuse"), tier, false);
+		}
+	}
+
+	/** "Deja de seguirme" / "Stop following me": returns false when nobody was following the player. */
+	private static boolean handleStopFollowing(ServerPlayer player, int tier, ModLanguage language) {
+		boolean stopped = false;
+		for (KnockerEntity k : player.level().getEntities(ModEntities.KNOCKER,
+				e -> e.isAlive() && !e.isRemoved() && e.isFollowingPlayer(player))) {
+			k.stopFollowing(player);
+			stopped = true;
+		}
+		if (stopped) {
+			sayLine(player, Translations.pick(language, "follow.stopped"), tier, false);
+		}
+		return stopped;
+	}
+
+	/**
+	 * "Cántame algo" / "Sing for me": refuses 70 % / 35 % / 0 % / 0 % by tier; when he accepts he
+	 * plays a short (tiers 0-1) or long (tiers 2-3) creepy music-box melody. Without any Knocker
+	 * nearby a faint melody still plays around the player.
+	 */
+	private static void handleSingForMe(ServerPlayer player, int tier, ModLanguage language) {
+		ServerLevel level = player.level();
+		boolean longMelody = KnockerEntity.singIsLong(tier);
+		KnockerEntity knocker = findCommandKnocker(level, player, 24.0);
+		if (knocker == null) {
+			KnockerUtil.playSound(level, player.getX(), player.getY(), player.getZ(),
+					longMelody ? ModSounds.KNOCKER_SING_LONG : ModSounds.KNOCKER_SING_SHORT,
+					SoundSource.NEUTRAL, 1.0F, 1.0F, 24.0);
+			sayLine(player, Translations.pick(language, "sing.noKnocker"), tier, false);
+			return;
+		}
+		if (player.getRandom().nextDouble() < KnockerEntity.singRefuseChance(tier)) {
+			sayLine(player, Translations.pick(language, "sing.refuse"), tier, false);
+			return;
+		}
+		knocker.startSinging(KnockerEntity.singTicksForTier(tier), longMelody);
+		sayLine(player, Translations.pick(language, "sing.obey"), tier, false);
 	}
 
 	private static int likeTopicIndex(String category) {
@@ -441,7 +531,7 @@ public final class MenuService {
 			KnockerEntity nearest = null;
 			double best = 12.0 * 12.0;
 			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER,
-					e -> e.isAlive() && !e.isRemoved() && !KnockerVisitManager.isNaturalVisit(e))) {
+					e -> e.isAlive() && !e.isRemoved() && !KnockerVisitManager.isNaturalVisit(e) && !e.hasActiveMood())) {
 				double d = k.distanceToSqr(player);
 				if (d <= best) {
 					best = d;

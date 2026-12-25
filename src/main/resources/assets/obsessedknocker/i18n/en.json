@@ -2931,5 +2931,83 @@
       "When I have something of yours, I'll let you know.",
       "I don't have anything for you yet. But everything comes in time."
     ]
+  },
+  "follow": {
+    "obey": [
+      "Fine. I'll walk behind you.",
+      "Lead. I'll follow.",
+      "Don't get too far ahead of me, {name}.",
+      "Go on ahead. I'll take care of whatever comes from behind."
+    ],
+    "refuse": [
+      "No. Not today.",
+      "Why should I follow you?",
+      "Ask me nicer... or don't ask at all.",
+      "You haven't given me a reason yet."
+    ],
+    "noKnocker": [
+      "There's no one here to follow you... yet.",
+      "Who are you talking to?",
+      "When I want to be, I'll be right behind you."
+    ],
+    "stopped": [
+      "As you wish. I'll disappear... for now.",
+      "Fine. But I'm not leaving completely.",
+      "I'll take a few steps back. Just a few."
+    ]
+  },
+  "sing": {
+    "obey": [
+      "Only because you asked. Listen.",
+      "I won't repeat it.",
+      "A lullaby. For you, {name}.",
+      "Come closer... or stay back. It doesn't matter."
+    ],
+    "refuse": [
+      "I don't sing for just anyone.",
+      "You haven't earned my voice yet.",
+      "Sing? In front of you?",
+      "I'd rather hear you."
+    ],
+    "noKnocker": [
+      "I'm not there... but you'll hear something anyway.",
+      "I don't need to be close for you to hear this.",
+      "Listen closely."
+    ]
+  },
+  "mood": {
+    "jealous": [
+      "That's mine.",
+      "Don't touch it.",
+      "Back off. It's mine.",
+      "Look at me, not at that."
+    ],
+    "offended": [
+      "Really? Now you're ignoring me?",
+      "I saw you look at me... and then you turned away.",
+      "Fine. I'll keep insisting.",
+      "Are your chests more important than me?",
+      "I don't like being ignored, {name}."
+    ],
+    "territorial": [
+      "Only I get to come in here.",
+      "This territory is mine. You too.",
+      "Nobody else comes near your door.",
+      "Done. Let's hope no other one tries.",
+      "It's not for you. It's for me."
+    ],
+    "behind": [
+      "...",
+      "Don't look.",
+      "It was for you.",
+      "I didn't know what to give you."
+    ],
+    "sleep": [
+      "Sleep. I'm watching.",
+      "Don't wake up.",
+      "You look peaceful when you sleep.",
+      "No one will hurt you tonight. Only I can.",
+      "Breathe slowly. I like hearing you."
+    ]
   }
 }

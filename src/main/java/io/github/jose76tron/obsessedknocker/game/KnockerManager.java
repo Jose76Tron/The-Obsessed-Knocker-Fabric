@@ -26,6 +26,9 @@ public final class KnockerManager {
 		if (tick % 5 == 0) {
 			StalkManager.tick(server);
 		}
+		if (tick % 5 == 0) {
+			KnockerMoodManager.tick(server);
+		}
 		if (tick % 20 == 0) {
 			AmbientManager.tick(server);
 		}
@@ -124,5 +127,6 @@ public final class KnockerManager {
 
 	public static void resetTransient() {
 		StalkManager.clear();
+		KnockerMoodManager.clear();
 	}
 }

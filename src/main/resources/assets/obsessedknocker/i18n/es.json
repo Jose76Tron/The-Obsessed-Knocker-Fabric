@@ -2931,5 +2931,83 @@
       "Cuando tenga algo tuyo, te lo haré saber.",
       "Aún no tengo nada que darte. Pero todo llega."
     ]
+  },
+  "follow": {
+    "obey": [
+      "Está bien. Iré detrás de ti.",
+      "Guía. Te sigo.",
+      "No te separes mucho de mí, {name}.",
+      "Delante. Yo me encargo de lo que venga por detrás."
+    ],
+    "refuse": [
+      "No. Hoy no.",
+      "¿Por qué debería seguirte?",
+      "Pídemelo mejor... o no lo pidas.",
+      "Aún no me has dado motivos."
+    ],
+    "noKnocker": [
+      "No hay nadie aquí para seguirte... todavía.",
+      "¿A quién le hablas?",
+      "Cuando quiera, estaré detrás de ti."
+    ],
+    "stopped": [
+      "Como quieras. Desapareceré... por ahora.",
+      "Está bien. Pero no me voy del todo.",
+      "Daré unos pasos atrás. Unos pocos."
+    ]
+  },
+  "sing": {
+    "obey": [
+      "Solo porque lo pides tú. Escucha.",
+      "No lo repito.",
+      "Una nana. Para ti, {name}.",
+      "Acércate... o aléjate. Da igual."
+    ],
+    "refuse": [
+      "No canto para cualquiera.",
+      "Aún no te has ganado mi voz.",
+      "¿Cantar? ¿Delante de ti?",
+      "Prefiero oírte a ti."
+    ],
+    "noKnocker": [
+      "No estoy ahí... pero oirás algo igualmente.",
+      "No hace falta que esté cerca para que escuches esto.",
+      "Escucha bien."
+    ]
+  },
+  "mood": {
+    "jealous": [
+      "Es mío.",
+      "No lo toques.",
+      "Aparta. Es mío.",
+      "Mírame a mí, no a eso."
+    ],
+    "offended": [
+      "¿En serio? ¿Ahora me ignoras?",
+      "Te vi mirarme... y te diste la vuelta.",
+      "Muy bien. Insistiré.",
+      "¿Tus cofres son más importantes que yo?",
+      "No me gusta que me ignoren, {name}."
+    ],
+    "territorial": [
+      "Aquí solo entro yo.",
+      "Este territorio es mío. Tú también.",
+      "Nadie más se acerca a tu puerta.",
+      "Ya está. Que no vuelva otro.",
+      "No es por ti. Es por mí."
+    ],
+    "behind": [
+      "...",
+      "No mires.",
+      "Era para ti.",
+      "No sabía qué darte."
+    ],
+    "sleep": [
+      "Duerme. Yo vigilo.",
+      "No te despiertes.",
+      "Se te ve tranquilo cuando duermes.",
+      "Nadie te hará daño esta noche. Solo yo puedo.",
+      "Respira despacio. Me gusta oírte."
+    ]
   }
 }

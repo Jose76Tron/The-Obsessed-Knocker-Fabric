@@ -4,16 +4,24 @@ import io.github.jose76tron.obsessedknocker.ObsessedKnocker;
 import io.github.jose76tron.obsessedknocker.config.KnockerConfig;
 import io.github.jose76tron.obsessedknocker.entity.KnockerEntity;
 import io.github.jose76tron.obsessedknocker.registry.ModEntities;
+import io.github.jose76tron.obsessedknocker.registry.ModSounds;
+import io.github.jose76tron.obsessedknocker.util.KnockerScheduler;
 import io.github.jose76tron.obsessedknocker.util.KnockerUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
@@ -39,6 +47,8 @@ import java.util.List;
  * last visit) and {@code ok_next_night} (first night allowed to roll again); day state
  * {@code ok_last_day} (last day evaluated), {@code ok_next_day} (first day allowed to roll again)
  * and {@code ok_day_stalk} (day of the last day stalk, which warns the following night).
+ * Noon-visit state: {@code ok_last_noon_day} (last day evaluated), {@code ok_next_noon_day}
+ * (first day allowed to roll again) and {@code ok_noon_day} (day of the last noon visit).
  */
 public final class KnockerVisitManager {
 	public static final String TAG_VISIT = "ok_visit";
@@ -52,6 +62,9 @@ public final class KnockerVisitManager {
 	private static final String OBJECTIVE_LAST_DAY = "ok_last_day";
 	private static final String OBJECTIVE_NEXT_DAY = "ok_next_day";
 	private static final String OBJECTIVE_DAY_STALK = "ok_day_stalk";
+	private static final String OBJECTIVE_LAST_NOON_DAY = "ok_last_noon_day";
+	private static final String OBJECTIVE_NEXT_NOON_DAY = "ok_next_noon_day";
+	private static final String OBJECTIVE_NOON_DAY = "ok_noon_day";
 
 	private static final int NIGHT_START_TOD = 13000;
 	private static final int NIGHT_END_TOD = 23000;
@@ -63,6 +76,12 @@ public final class KnockerVisitManager {
 	private static final int DAY_VISIT_END_TOD = 12000;
 	private static final long FIRST_DAY = 2L;
 	private static final int DEFAULT_NEXT_ALLOWED_DAY = 2;
+	private static final int NOON_START_TOD = 6000;
+	private static final int NOON_END_TOD = 7200;
+	private static final long FIRST_NOON_DAY = 1L;
+	private static final int DEFAULT_NEXT_ALLOWED_NOON = 1;
+	private static final int NOON_DOOR_RADIUS = 16;
+	private static final long NOON_MAX_GAP_DAYS = 4L;
 
 	private static final double SPAWN_MIN_DISTANCE = 44.0;
 	private static final double SPAWN_MAX_DISTANCE = 64.0;
@@ -206,11 +225,15 @@ public final class KnockerVisitManager {
 
 	/** Called every second (20 ticks) from {@code KnockerManager.onServerTick}. */
 	public static void tickPlanner(MinecraftServer server) {
-		if (server == null || !KnockerConfig.allowNaturalSpawn()) {
+		if (server == null) {
 			return;
 		}
-		tickNightPlanner(server);
-		tickDayPlanner(server);
+		// Night visits and day stalks follow allow_natural_spawn; the noon knock has its own switch.
+		if (KnockerConfig.allowNaturalSpawn()) {
+			tickNightPlanner(server);
+			tickDayPlanner(server);
+		}
+		tickNoonPlanner(server);
 	}
 
 	private static void tickNightPlanner(MinecraftServer server) {
@@ -366,6 +389,166 @@ public final class KnockerVisitManager {
 		writeScore(scoreboard, state, OBJECTIVE_NEXT_DAY, nextAllowedDayAfter);
 		ObsessedKnocker.LOGGER.info("Natural Knocker day stalk started on day {} (next allowed day {})",
 				day, nextAllowedDayAfter);
+	}
+
+	// ------------------------------------------------------------------ noon visit (three polite knocks + doormat gift)
+
+	/**
+	 * Once per day around noon (full sun), rolls whether a player near a door gets "the noon visit":
+	 * three polite knocks on the door and, when nobody is there, a small absurd gift on the doormat.
+	 * No Knocker entity is ever spawned for this event.
+	 */
+	private static void tickNoonPlanner(MinecraftServer server) {
+		if (!KnockerConfig.noonKnockEnabled()) {
+			return;
+		}
+		ServerLevel overworld = server.overworld();
+		long clock = KnockerUtil.absoluteTime(overworld);
+		long tod = Math.floorMod(clock, 24000L);
+		if (tod < NOON_START_TOD || tod >= NOON_END_TOD) {
+			return;
+		}
+		long dayL = Math.floorDiv(clock, 24000L);
+		if (dayL < FIRST_NOON_DAY) {
+			return;
+		}
+		int day = (int) Math.max(0L, Math.min((long) Integer.MAX_VALUE, dayL));
+
+		Scoreboard scoreboard = server.getScoreboard();
+		ScoreHolder state = ScoreHolder.forNameOnly(STATE_HOLDER);
+		int lastEval = readScore(scoreboard, state, OBJECTIVE_LAST_NOON_DAY, -1);
+		int nextAllowed = readScore(scoreboard, state, OBJECTIVE_NEXT_NOON_DAY, DEFAULT_NEXT_ALLOWED_NOON);
+
+		// Tolerate the world clock jumping backwards (e.g. /time set).
+		long maxAllowed = (long) day + NOON_MAX_GAP_DAYS;
+		if (nextAllowed > maxAllowed) {
+			nextAllowed = (int) Math.min(Integer.MAX_VALUE, maxAllowed);
+			writeScore(scoreboard, state, OBJECTIVE_NEXT_NOON_DAY, nextAllowed);
+		}
+		if (lastEval > day) {
+			lastEval = -1;
+		}
+		// One evaluation per day; consume the day even if nobody is eligible or no knock happens.
+		if (lastEval >= day) {
+			return;
+		}
+		writeScore(scoreboard, state, OBJECTIVE_LAST_NOON_DAY, day);
+		if (day < nextAllowed) {
+			return;
+		}
+
+		List<ServerPlayer> eligible = new ArrayList<>();
+		for (ServerPlayer player : overworld.players()) {
+			if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
+				continue;
+			}
+			if (KnockerActions.findNearbyDoor(overworld, player.blockPosition(), NOON_DOOR_RADIUS) != null) {
+				eligible.add(player);
+			}
+		}
+		if (eligible.isEmpty()) {
+			return;
+		}
+		RandomSource random = overworld.getRandom();
+		if (random.nextDouble() >= KnockerConfig.noonKnockChancePerDay()) {
+			return;
+		}
+		ServerPlayer target = eligible.get(random.nextInt(eligible.size()));
+		BlockPos door = KnockerActions.findNearbyDoor(overworld, target.blockPosition(), NOON_DOOR_RADIUS);
+		if (door == null) {
+			return;
+		}
+		performNoonVisit(overworld, target, door);
+		writeScore(scoreboard, state, OBJECTIVE_NOON_DAY, day);
+		int rest = random.nextInt(3);
+		int nextAllowedAfter = (int) Math.min(Integer.MAX_VALUE, (long) day + 1L + rest);
+		writeScore(scoreboard, state, OBJECTIVE_NEXT_NOON_DAY, nextAllowedAfter);
+		ObsessedKnocker.LOGGER.info("Noon visit: three polite knocks at the door of {} on day {} (next allowed day {})",
+				target.getScoreboardName(), day, nextAllowedAfter);
+	}
+
+	private static void performNoonVisit(ServerLevel level, ServerPlayer player, BlockPos doorPos) {
+		BlockPos door = doorPos;
+		BlockState doorState = level.getBlockState(door);
+		if (doorState.getBlock() instanceof DoorBlock && doorState.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+			door = door.below();
+		}
+		final BlockPos knockDoor = door.immutable();
+		MinecraftServer server = level.getServer();
+		if (server == null) {
+			return;
+		}
+		long now = server.getTickCount();
+		// Three polite knocks, 10 ticks apart.
+		for (int i = 0; i < 3; i++) {
+			int delay = 1 + i * 10;
+			KnockerScheduler.run(now, delay, () -> {
+				try {
+					KnockerUtil.playSound(level, knockDoor.getX() + 0.5, knockDoor.getY() + 0.5, knockDoor.getZ() + 0.5,
+							ModSounds.KNOCKER_KNOCK_POLITE, SoundSource.BLOCKS, 1.2F, 1.0F, 16.0);
+				} catch (Exception ignored) {
+				}
+			});
+		}
+		// A small absurd gift is left on the doormat right after the third knock.
+		KnockerScheduler.run(now, 24, () -> {
+			try {
+				BlockPos spot = findDoormatSpot(level, knockDoor, player);
+				ItemStack stack = KnockerMoodManager.rollNoonGift(level.getRandom());
+				ItemEntity item = new ItemEntity(level, spot.getX() + 0.5, spot.getY() + 0.2, spot.getZ() + 0.5, stack);
+				item.setPickUpDelay(10);
+				item.setDeltaMovement(0.0, 0.08, 0.0);
+				level.addFreshEntity(item);
+			} catch (Exception ignored) {
+			}
+		});
+	}
+
+	/** Free, ground-supported block next to the door (the "doormat"), avoiding the player's own feet. */
+	private static BlockPos findDoormatSpot(ServerLevel level, BlockPos doorPos, ServerPlayer player) {
+		BlockPos playerPos = player != null ? player.blockPosition() : null;
+		BlockPos best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if (dx == 0 && dz == 0) {
+					continue;
+				}
+				BlockPos feet = doorPos.offset(dx, 0, dz);
+				if (!level.isLoaded(feet) || !KnockerUtil.isFree(level, feet)) {
+					continue;
+				}
+				BlockPos below = feet.below();
+				if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) {
+					continue;
+				}
+				boolean straight = Math.abs(dx) + Math.abs(dz) == 1;
+				double score = straight ? 2.0 : 1.0;
+				if (playerPos != null && feet.equals(playerPos)) {
+					score -= 3.0;
+				}
+				if (score > bestScore) {
+					bestScore = score;
+					best = feet.immutable();
+				}
+			}
+		}
+		if (best != null) {
+			return best;
+		}
+		// Fallbacks: in front of the door, above the doorway, or the door block itself as last resort.
+		BlockState state = level.getBlockState(doorPos);
+		if (state.getBlock() instanceof DoorBlock) {
+			BlockPos front = doorPos.relative(state.getValue(DoorBlock.FACING)).immutable();
+			if (KnockerUtil.isFree(level, front)) {
+				return front;
+			}
+		}
+		BlockPos above = doorPos.above(2).immutable();
+		if (KnockerUtil.isFree(level, above)) {
+			return above;
+		}
+		return doorPos.immutable();
 	}
 
 	// ------------------------------------------------------------------ near spawn

@@ -168,6 +168,8 @@ public final class AmbientManager {
 					k -> k.isAlive() && !k.isRemoved()
 							&& k.getMode() == KnockerMode.STALK
 							&& !k.isFrozen()
+							&& !k.hasActiveMood()
+							&& !k.isConversing()
 							&& k.getModeTicks() > SETTLE_TICKS
 							&& KnockerVisitManager.isNaturalVisit(k)));
 		} catch (Exception e) {
@@ -188,6 +190,7 @@ public final class AmbientManager {
 			ThreadLocalRandom random) {
 		if (knocker == null || knocker.isRemoved() || !knocker.isAlive() || knocker.level() != level
 				|| knocker.getMode() != KnockerMode.STALK || knocker.isFrozen()
+				|| knocker.hasActiveMood() || knocker.isConversing()
 				|| knocker.getModeTicks() <= SETTLE_TICKS) {
 			return;
 		}
