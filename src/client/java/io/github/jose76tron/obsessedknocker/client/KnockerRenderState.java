@@ -9,4 +9,6 @@ public class KnockerRenderState extends HumanoidRenderState {
 	public int animId;
 	public int animTicks;
 	public boolean frozen;
+	/** Synced head-tilt amount (0..20) shown when reacting to the player jumping. */
+	public int headTiltTicks;
 }

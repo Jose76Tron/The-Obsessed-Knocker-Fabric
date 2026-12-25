@@ -33,6 +33,7 @@ public class KnockerRenderer extends HumanoidMobRenderer<KnockerEntity, KnockerR
 		state.animId = entity.getAnimId();
 		state.animTicks = entity.getAnimTicks();
 		state.frozen = entity.isFrozen();
+		state.headTiltTicks = entity.getHeadTiltTicks();
 	}
 
 	@Override

@@ -4,17 +4,23 @@ import io.github.jose76tron.obsessedknocker.ObsessedKnocker;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
 import io.github.jose76tron.obsessedknocker.entity.KnockerEntity;
 import io.github.jose76tron.obsessedknocker.entity.KnockerMode;
+import io.github.jose76tron.obsessedknocker.i18n.KnockerLang;
+import io.github.jose76tron.obsessedknocker.i18n.Translations;
 import io.github.jose76tron.obsessedknocker.registry.ModEntities;
+import io.github.jose76tron.obsessedknocker.registry.ModSounds;
 import io.github.jose76tron.obsessedknocker.util.KnockerUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Enderman;
@@ -31,10 +37,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -73,6 +81,18 @@ public final class KnockerMoodManager {
 	/** Minimum server ticks between two jealousy rolls for the same player (12 s). */
 	private static final int JEALOUS_INTERACT_COOLDOWN_TICKS = 240;
 	private static final double JEALOUS_MAX_DIST = 32.0;
+	// contact / space-control tunables
+	private static final int BLOCK_COOLDOWN_TICKS = 2400;
+	private static final int SWAP_COOLDOWN_TICKS = 1200;
+	private static final int SHOVE_COOLDOWN_TICKS = 1800;
+	private static final int OFFER_COOLDOWN_TICKS = 3000;
+	private static final int CREEP_COOLDOWN_TICKS = 1200;
+	private static final int SHADE_COOLDOWN_TICKS = 2400;
+	private static final int OVERWHELM_COOLDOWN_TICKS = 1200;
+	private static final int GIFT_RETURN_DELAY_TICKS = 200;
+	private static final int GIFT_RETURN_STEP_TICKS = 60;
+	/** The manager ticks every 5 ticks, so every "tick budget" in PlayerState advances in steps of 5. */
+	private static final int SAMPLE_TICKS = 5;
 	private static final long OFFLINE_STATE_TTL = 24000L;
 	private static final long CLEANUP_INTERVAL = 1200L;
 	private static final long NEVER = Long.MIN_VALUE;
@@ -84,6 +104,30 @@ public final class KnockerMoodManager {
 		private long lastJealousTick = NEVER;
 		private long lastSleepNight = NEVER;
 		private long lastSeenServerTick;
+		// contact / attention bookkeeping
+		private boolean hasLastPos;
+		private double lastX;
+		private double lastZ;
+		private int stationaryTicks;
+		private int movingTicks;
+		private boolean prevCrouching;
+		private boolean prevOnGround = true;
+		private int calmTicks;
+		private int weaponLookTicks;
+		private long lastBlockTick = NEVER;
+		private long lastSwapTick = NEVER;
+		private long lastShoveTick = NEVER;
+		private long lastOfferTick = NEVER;
+		private long lastCreepTick = NEVER;
+		private long lastShadeTick = NEVER;
+		private long lastOverwhelmTick = NEVER;
+		private UUID seenKnockerUuid;
+		private Vec3 seenPlayerPos;
+		private long seenTick = NEVER;
+		// gift memory: a gift was thrown to the Knocker and a return gift is owed
+		private int giftReturnTicks;
+		private int pendingReturnGifts;
+		private long lastGiftTick = NEVER;
 	}
 
 	private record SleepSpot(Vec3 pos, boolean windowPeek) {
@@ -127,6 +171,10 @@ public final class KnockerMoodManager {
 						PlayerState state = STATES.computeIfAbsent(player.getUUID(), id -> new PlayerState());
 						state.lastSeenServerTick = now;
 						tickContainer(player, level, state, now);
+						tickMotionAndGestures(player, level, state, now);
+						tickGifts(player, level, state, now);
+						tickAttention(player, level, state, now);
+						tickContact(player, level, state, now);
 						tickSleep(player, level, state);
 					} catch (Exception ignored) {
 						// A player or level disappearing mid-tick must never break the server tick.
@@ -483,6 +531,463 @@ public final class KnockerMoodManager {
 	private static boolean isTerritorialIntruder(Monster mob) {
 		return mob instanceof Zombie || mob instanceof AbstractSkeleton || mob instanceof Creeper
 				|| mob instanceof Spider || mob instanceof Enderman;
+	}
+
+	// ------------------------------------------------------------------ contact / space control / gestures
+
+	private static boolean cooldownReady(long last, long now, int cooldown) {
+		return last == NEVER || now - last >= cooldown;
+	}
+
+	private static boolean isContainerOpen(ServerPlayer player) {
+		return isContainerMenu(player.containerMenu);
+	}
+
+	private static boolean isSolid(ServerLevel level, BlockPos pos) {
+		return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+	}
+
+	/** Nearest Knocker that is stalking, not busy, not frozen and (optionally) not conversing. */
+	private static KnockerEntity findFreeKnocker(ServerLevel level, ServerPlayer player, double radius, boolean excludeConversing) {
+		KnockerEntity best = null;
+		double bestDist = radius * radius;
+		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
+				&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e)
+				&& !e.hasActiveMood() && !e.isFrozen() && (!excludeConversing || !e.isConversing()))) {
+			double d = k.distanceToSqr(player);
+			if (d <= bestDist) {
+				bestDist = d;
+				best = k;
+			}
+		}
+		return best;
+	}
+
+	private static void tickMotionAndGestures(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+		boolean first = !state.hasLastPos;
+		double dx = state.hasLastPos ? player.getX() - state.lastX : 0.0;
+		double dz = state.hasLastPos ? player.getZ() - state.lastZ : 0.0;
+		double moved = Math.sqrt(dx * dx + dz * dz);
+		state.lastX = player.getX();
+		state.lastZ = player.getZ();
+		state.hasLastPos = true;
+		boolean stationary = moved < 0.035 && !player.isSleeping() && !player.isPassenger();
+		if (stationary) {
+			state.stationaryTicks += SAMPLE_TICKS;
+			state.movingTicks = 0;
+		} else {
+			state.stationaryTicks = 0;
+			if (player.onGround() && moved >= 0.05 && moved < 1.5 && !player.isSleeping() && !player.isPassenger()) {
+				state.movingTicks += SAMPLE_TICKS;
+			} else {
+				state.movingTicks = 0;
+			}
+		}
+		boolean crouching = player.isCrouching();
+		boolean onGround = player.onGround();
+		boolean crouchStart = crouching && !state.prevCrouching;
+		boolean jumpStart = state.prevOnGround && !onGround && !player.isInWater() && !player.isFallFlying() && !player.isPassenger();
+		state.prevCrouching = crouching;
+		state.prevOnGround = onGround;
+
+		if (!first && !player.isCreative() && (crouchStart || jumpStart)) {
+			// Gesture reactions only when the Knocker can actually see the player (and is free to react).
+			List<KnockerEntity> visible = new ArrayList<>();
+			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
+					&& e.getMode() == KnockerMode.STALK && !e.hasActiveMood() && !e.isConversing() && !e.isInvisible()
+					&& e.distanceToSqr(player) <= 22.0 * 22.0)) {
+				if (k.distanceToSqr(player) <= 6.0 * 6.0 || player.hasLineOfSight(k)) {
+					visible.add(k);
+				}
+			}
+			if (!visible.isEmpty()) {
+				visible.sort((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)));
+				int tier = Math.max(0, Math.min(3, BondManager.getTier(player)));
+				for (KnockerEntity k : visible) {
+					if (crouchStart) {
+						if (player.getRandom().nextDouble() < KnockerEntity.sneakImitateChance(tier)) {
+							k.startSneakImitation();
+							break;
+						}
+					} else if (jumpStart) {
+						k.startHeadTilt();
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	// ---- calm / polite reward and "overwhelmed" / spite punishments ----
+
+	private static void tickAttention(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+		if (player.isCreative()) {
+			return;
+		}
+		KnockerEntity looked = null;
+		double best = 24.0 * 24.0;
+		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
+				&& e.getMode() == KnockerMode.STALK && e.distanceToSqr(player) <= 24.0 * 24.0 && e.isLookingAtMe(player))) {
+			double d = k.distanceToSqr(player);
+			if (d <= best) {
+				best = d;
+				looked = k;
+			}
+		}
+		int tier = Math.max(0, Math.min(3, BondManager.getTier(player)));
+		if (looked != null) {
+			if (state.seenKnockerUuid == null || !state.seenKnockerUuid.equals(looked.getUUID())) {
+				state.calmTicks = 0;
+				state.weaponLookTicks = 0;
+			}
+			state.seenKnockerUuid = looked.getUUID();
+			state.seenPlayerPos = player.position();
+			state.seenTick = now;
+			boolean still = state.stationaryTicks >= SAMPLE_TICKS;
+			if (still && KnockerEntity.isSheathed(player)) {
+				// Calm, respectful attention: still, no weapon drawn, letting himself be seen.
+				state.calmTicks += SAMPLE_TICKS;
+				state.weaponLookTicks = 0;
+				if (state.calmTicks >= 30 && !looked.hasActiveMood() && !looked.isConversing()
+						&& !KnockerVisitManager.isDayVisit(looked)) {
+					looked.startPolite(player);
+					state.calmTicks = 0;
+				}
+			} else if (KnockerEntity.holdsWeapon(player)) {
+				// Aggressive / overwhelming attention: staring with a sword or axe in hand.
+				state.calmTicks = 0;
+				state.weaponLookTicks += SAMPLE_TICKS;
+				boolean canReact = looked.isPolite()
+						|| (looked.getMode() == KnockerMode.STALK && !looked.hasActiveMood() && !KnockerVisitManager.isDayVisit(looked));
+				if (state.weaponLookTicks >= 35 && canReact
+						&& cooldownReady(state.lastOverwhelmTick, now, OVERWHELM_COOLDOWN_TICKS)) {
+					state.lastOverwhelmTick = now;
+					state.weaponLookTicks = 0;
+					looked.startOverwhelmed(player);
+					state.seenKnockerUuid = null;
+				}
+			} else {
+				state.calmTicks = 0;
+				state.weaponLookTicks = 0;
+			}
+		} else {
+			state.calmTicks = 0;
+			state.weaponLookTicks = 0;
+		}
+
+		// Punishment for turning your back: after a sighting, running away or locking yourself behind walls.
+		if (state.seenKnockerUuid != null && state.seenTick != NEVER && now - state.seenTick <= 100) {
+			KnockerEntity target = null;
+			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER,
+					e -> e.isAlive() && !e.isRemoved() && e.getUUID().equals(state.seenKnockerUuid))) {
+				target = k;
+			}
+			if (target == null) {
+				state.seenKnockerUuid = null;
+			} else if (!KnockerVisitManager.isDayVisit(target) && target.getMode() == KnockerMode.STALK) {
+				double movedFromSeen = state.seenPlayerPos == null ? 0.0 : Math.sqrt(player.distanceToSqr(state.seenPlayerPos));
+				boolean lookingNow = target.isLookingAtMe(player);
+				boolean hidden = !player.hasLineOfSight(target);
+				boolean ranAway = movedFromSeen > 4.0 && !lookingNow;
+				boolean hidAway = movedFromSeen > 1.5 && hidden && now - state.seenTick >= 5;
+				if ((ranAway || hidAway) && (target.isPolite() || target.isCreeping() || !target.hasActiveMood())) {
+					state.seenKnockerUuid = null;
+					state.calmTicks = 0;
+					state.weaponLookTicks = 0;
+					target.startSpite(player);
+					return;
+				}
+			}
+		}
+	}
+
+	// ---- blocking, swap, shoulder shove, offer, creep, close shadowing ----
+
+	private static void tickContact(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+		if (player.isCreative() || player.isSleeping()) {
+			return;
+		}
+		int tier = Math.max(0, Math.min(3, BondManager.getTier(player)));
+		boolean containerOpen = isContainerOpen(player);
+
+		// 1) Blocking the doorway / narrow corridor the player is facing.
+		if (cooldownReady(state.lastBlockTick, now, BLOCK_COOLDOWN_TICKS)) {
+			KnockerEntity k = findFreeKnocker(level, player, 32.0, true);
+			if (k != null && player.getRandom().nextDouble() < KnockerEntity.blockChance(tier)) {
+				Vec3 spot = findBlockingSpot(player, level);
+				if (spot != null) {
+					k.startBlocking(player, spot);
+					if (k.isBlocking()) {
+						state.lastBlockTick = now;
+						return;
+					}
+				}
+			}
+		}
+
+		// 2) Face-to-face off-hand swap in a blink.
+		if (!player.getOffhandItem().isEmpty() && cooldownReady(state.lastSwapTick, now, SWAP_COOLDOWN_TICKS)) {
+			KnockerEntity k = null;
+			double best = 4.5 * 4.5;
+			for (KnockerEntity e : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
+					&& e.getMode() == KnockerMode.STALK && !e.hasActiveMood() && !KnockerVisitManager.isDayVisit(e)
+					&& e.distanceToSqr(player) <= 4.5 * 4.5 && e.isFacingPlayer(player) && player.hasLineOfSight(e))) {
+				double d = e.distanceToSqr(player);
+				if (d <= best) {
+					best = d;
+					k = e;
+				}
+			}
+			if (k != null && player.getRandom().nextDouble() < KnockerEntity.swapChance(tier)) {
+				state.lastSwapTick = now;
+				k.swapOffhand(player);
+			}
+		}
+
+		// 3) Shoulder shove: a creeping Knocker that reached the player's back, or one already close behind.
+		if (cooldownReady(state.lastShoveTick, now, SHOVE_COOLDOWN_TICKS)
+				&& (state.stationaryTicks >= 25 || containerOpen)) {
+			for (KnockerEntity e : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved() && e.isCreeping()
+					&& e.distanceToSqr(player) <= 4.2 * 4.2 && !e.isLookingAtMe(player) && e.playerLookingDot(player) < 0.35)) {
+				if (player.getRandom().nextDouble() < KnockerEntity.shoveChance(tier)) {
+					e.startShoulderShove(player);
+					if (e.isShoving()) {
+						state.lastShoveTick = now;
+						return;
+					}
+				}
+			}
+		}
+		if (cooldownReady(state.lastShoveTick, now, SHOVE_COOLDOWN_TICKS)
+				&& (state.stationaryTicks >= 40 || containerOpen)) {
+			KnockerEntity k = findFreeKnocker(level, player, 6.5, true);
+			if (k != null && !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35
+					&& player.getRandom().nextDouble() < KnockerEntity.shoveChance(tier)) {
+				k.startShoulderShove(player);
+				if (k.isShoving()) {
+					state.lastShoveTick = now;
+					return;
+				}
+			}
+		}
+
+		// 4) Slow "forced exchange": stops in front of the player holding an item out.
+		if (state.stationaryTicks >= 60 && !containerOpen && cooldownReady(state.lastOfferTick, now, OFFER_COOLDOWN_TICKS)) {
+			KnockerEntity k = findFreeKnocker(level, player, 40.0, true);
+			if (k != null && k.getMainHandItem().isEmpty()) {
+				double d = k.distanceTo(player);
+				if (d >= 6.5 && d <= 40.0 && !k.isLookingAtMe(player)
+						&& player.getRandom().nextDouble() < KnockerEntity.offerChance(tier)) {
+					k.startOffer(player);
+					if (k.isOffering()) {
+						state.lastOfferTick = now;
+						return;
+					}
+				}
+			}
+		}
+
+		// 5) Creeping closer when ignored while standing still (or busy with a container).
+		if ((state.stationaryTicks >= 100 || containerOpen) && cooldownReady(state.lastCreepTick, now, CREEP_COOLDOWN_TICKS)) {
+			KnockerEntity k = findFreeKnocker(level, player, 24.0, true);
+			if (k != null) {
+				double d = k.distanceTo(player);
+				if (d >= 6.5 && !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35
+						&& player.getRandom().nextDouble() < KnockerEntity.creepChance(tier)) {
+					k.startCreeping(player);
+					if (k.isCreeping()) {
+						state.lastCreepTick = now;
+						return;
+					}
+				}
+			}
+		}
+
+		// 6) Walking around: glued one block behind the player's back.
+		if (state.movingTicks >= 15 && cooldownReady(state.lastShadeTick, now, SHADE_COOLDOWN_TICKS)) {
+			KnockerEntity k = findFreeKnocker(level, player, 40.0, true);
+			if (k != null && !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35
+					&& player.getRandom().nextDouble() < KnockerEntity.shadeChance(tier)) {
+				k.startShade(player);
+				if (k.isShading()) {
+					state.lastShadeTick = now;
+				}
+			}
+		}
+	}
+
+	/** Spot right in front of the player: the door frame they face, or a narrow corridor ahead. */
+	private static Vec3 findBlockingSpot(ServerPlayer player, ServerLevel level) {
+		Vec3 view = player.getViewVector(1.0F);
+		double vx = view.x;
+		double vz = view.z;
+		double vflat = Math.sqrt(vx * vx + vz * vz);
+		if (vflat < 1.0E-4) {
+			vx = 0.0;
+			vz = 1.0;
+			vflat = 1.0;
+		}
+		vx /= vflat;
+		vz /= vflat;
+		// 1) A door within 3.5 blocks, roughly in front of the player.
+		BlockPos center = player.blockPosition();
+		BlockPos bestDoor = null;
+		double bestScore = Double.MAX_VALUE;
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-4, -2, -4), center.offset(4, 2, 4))) {
+			if (!(level.getBlockState(pos).getBlock() instanceof DoorBlock)) {
+				continue;
+			}
+			Vec3 c = KnockerActions.center(pos);
+			double dx = c.x - player.getX();
+			double dz = c.z - player.getZ();
+			double dist = Math.sqrt(dx * dx + dz * dz);
+			if (dist > 3.5 || dist < 0.6) {
+				continue;
+			}
+			double dot = (dx * vx + dz * vz) / dist;
+			if (dot < 0.25) {
+				continue;
+			}
+			double score = dist - dot;
+			if (score < bestScore) {
+				bestScore = score;
+				bestDoor = pos.immutable();
+			}
+		}
+		if (bestDoor != null) {
+			Vec3 c = KnockerActions.center(bestDoor);
+			double dx = c.x - player.getX();
+			double dz = c.z - player.getZ();
+			double dist = Math.sqrt(dx * dx + dz * dz);
+			double step = Math.min(dist - 0.35, 1.9);
+			if (step < 0.9) {
+				step = Math.min(dist * 0.6, 0.9);
+			}
+			double x = player.getX() + dx / dist * step;
+			double z = player.getZ() + dz / dist * step;
+			Vec3 spot = KnockerUtil.findSafeSpot(level, x, player.getY(), z);
+			if (horizontalDistance(spot, new Vec3(x, player.getY(), z)) <= 1.8) {
+				return spot;
+			}
+		}
+		// 2) A narrow, straight corridor the player is facing.
+		boolean alongX = Math.abs(vx) >= Math.abs(vz);
+		int sign = alongX ? (vx >= 0.0 ? 1 : -1) : (vz >= 0.0 ? 1 : -1);
+		BlockPos feet = player.blockPosition();
+		boolean walls;
+		BlockPos ahead1;
+		BlockPos ahead2;
+		Vec3 rawAhead;
+		if (alongX) {
+			walls = isSolid(level, feet.offset(0, 0, -1)) && isSolid(level, feet.offset(0, 0, 1))
+					&& isSolid(level, feet.offset(0, 1, -1)) && isSolid(level, feet.offset(0, 1, 1));
+			ahead1 = feet.offset(sign, 0, 0);
+			ahead2 = feet.offset(sign * 2, 0, 0);
+			rawAhead = new Vec3(player.getX() + sign * 2.0, player.getY(), player.getZ());
+		} else {
+			walls = isSolid(level, feet.offset(-1, 0, 0)) && isSolid(level, feet.offset(1, 0, 0))
+					&& isSolid(level, feet.offset(-1, 1, 0)) && isSolid(level, feet.offset(1, 1, 0));
+			ahead1 = feet.offset(0, 0, sign);
+			ahead2 = feet.offset(0, 0, sign * 2);
+			rawAhead = new Vec3(player.getX(), player.getY(), player.getZ() + sign * 2.0);
+		}
+		if (walls && KnockerUtil.isFree(level, ahead1) && KnockerUtil.isFree(level, ahead2)) {
+			Vec3 spot = KnockerUtil.findSafeSpot(level, rawAhead.x, rawAhead.y, rawAhead.z);
+			if (horizontalDistance(spot, rawAhead) <= 1.8) {
+				return spot;
+			}
+		}
+		return null;
+	}
+
+	// ---- gifts: throwing an item to the Knocker makes him remember and return a gift ----
+
+	private static void tickGifts(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+		if (player.isCreative()) {
+			return;
+		}
+		// Return gift pending: delivered once the Knocker is near the player again.
+		if (state.pendingReturnGifts > 0 && state.giftReturnTicks > 0) {
+			state.giftReturnTicks = Math.max(0, state.giftReturnTicks - SAMPLE_TICKS);
+			if (state.giftReturnTicks <= 0) {
+				KnockerEntity near = null;
+				double best = 24.0 * 24.0;
+				for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
+						&& !KnockerVisitManager.isDayVisit(e) && e.distanceToSqr(player) <= 24.0 * 24.0)) {
+					double d = k.distanceToSqr(player);
+					if (d <= best) {
+						best = d;
+						near = k;
+					}
+				}
+				if (near != null) {
+					int tier = Math.max(0, Math.min(3, BondManager.getTier(player)));
+					ItemStack gift = rollReturnGift(player.getRandom(), state.pendingReturnGifts);
+					String giftName = gift.getCount() + "x " + gift.getHoverName().getString();
+					KnockerManager.giveItem(player, gift);
+					KnockerUtil.playSound(level, near, ModSounds.KNOCKER_HUFF, SoundSource.HOSTILE, 0.6F, 1.15F, 10.0);
+					BondManager.addBond(player, 1);
+					BondManager.sayPrivate(player, Translations.pick(KnockerLang.of(player), "mood.giftReturn"), tier, 4);
+					state.pendingReturnGifts--;
+					state.giftReturnTicks = state.pendingReturnGifts > 0 ? GIFT_RETURN_STEP_TICKS : 0;
+					ObsessedKnocker.LOGGER.info("Gift return to {}: {} ({} still pending)", player.getScoreboardName(), giftName,
+							state.pendingReturnGifts);
+				}
+			}
+		}
+		if (state.lastGiftTick != NEVER && now - state.lastGiftTick < 10) {
+			return;
+		}
+		// Items thrown by the player (thrower set) or brand-new unclaimed drops next to them (some drop paths
+		// do not stamp the thrower, so fresh items near the player are treated as gifts too).
+		List<ItemEntity> thrown = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(9.0),
+				it -> it.isAlive() && !it.isRemoved() && !it.getItem().isEmpty()
+						&& (it.getOwner() == player || (it.getOwner() == null && it.tickCount <= 20)));
+		if (thrown.isEmpty()) {
+			return;
+		}
+		thrown.sort((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)));
+		for (ItemEntity item : thrown) {
+			KnockerEntity receiver = null;
+			double best = 6.0 * 6.0;
+			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
+					&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e) && !e.hasActiveMood()
+					&& e.distanceToSqr(item) <= 6.0 * 6.0 && e.distanceToSqr(player) <= 10.0 * 10.0)) {
+				double d = k.distanceToSqr(item);
+				if (d <= best) {
+					best = d;
+					receiver = k;
+				}
+			}
+			if (receiver == null) {
+				continue;
+			}
+			ItemStack gifted = item.getItem().copy();
+			item.discard();
+			state.lastGiftTick = now;
+			state.pendingReturnGifts = Math.min(3, state.pendingReturnGifts + 1);
+			if (state.giftReturnTicks <= 0) {
+				state.giftReturnTicks = GIFT_RETURN_DELAY_TICKS;
+			}
+			int tier = Math.max(0, Math.min(3, BondManager.getTier(player)));
+			BondManager.addBond(player, 2);
+			KnockerUtil.playSound(level, receiver, SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.8F, 0.8F, 8.0);
+			BondManager.sayPrivate(player, Translations.pick(KnockerLang.of(player), "mood.giftAccepted"), tier, 4);
+			ObsessedKnocker.LOGGER.info("Gift received from {}: {}x {} (return gift due in {} ticks)", player.getScoreboardName(),
+					gifted.getCount(), gifted.getHoverName().getString(), state.giftReturnTicks);
+			break;
+		}
+	}
+
+	/** Small gift the Knocker makes back from random items after the player threw him one. */
+	private static ItemStack rollReturnGift(RandomSource random, int pending) {
+		Item[] pool = {Items.POPPY, Items.DANDELION, Items.CORNFLOWER, Items.OXEYE_DAISY, Items.FEATHER, Items.COAL,
+				Items.APPLE, Items.BREAD, Items.COOKIE, Items.HONEYCOMB, Items.GOLD_NUGGET, Items.AMETHYST_SHARD,
+				Items.RABBIT_FOOT, Items.BONE, Items.STRING, Items.SWEET_BERRIES, Items.GLOW_BERRIES,
+				Items.NAUTILUS_SHELL, Items.PRISMARINE_SHARD, Items.INK_SAC};
+		Item item = pool[random.nextInt(pool.length)];
+		int count = 1 + random.nextInt(Math.min(3, Math.max(1, pending)));
+		return new ItemStack(item, count);
 	}
 
 	// ------------------------------------------------------------------ gifts

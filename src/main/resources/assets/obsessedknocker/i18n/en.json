@@ -3008,6 +3008,72 @@
       "You look peaceful when you sleep.",
       "No one will hurt you tonight. Only I can.",
       "Breathe slowly. I like hearing you."
-    ]
+    ],
+    "swap": [
+      "A trade. Don't ask.",
+      "Now you're carrying something of mine.",
+      "Don't lose it... or I'll trade it back.",
+      "I liked it better that way."
+    ],
+    "lookAtMe": [
+      "Look at me when I'm talking to you.",
+      "Here I am.",
+      "Don't ignore me.",
+      "I just wanted you to look at me."
+    ],
+    "block": [
+      "Not this way.",
+      "You're not going through.",
+      "Wait."
+    ],
+    "offerTrap": [
+      "Collected.",
+      "I'll be keeping it.",
+      "Thanks for the favor.",
+      "Bad luck."
+    ],
+    "offerRefused": [
+      "You didn't even want it.",
+      "I'm taking it back.",
+      "Another day, then."
+    ],
+    "giftAccepted": [
+      "I'll keep it.",
+      "It's mine now. Thank you.",
+      "I won't forget it.",
+      "I like what you give me."
+    ],
+    "giftReturn": [
+      "Here. For what you gave me.",
+      "I'm returning the favor. My way.",
+      "Made with things of mine.",
+      "Keep it. I don't do this for just anyone."
+    ],
+    "polite": [
+      "With your permission.",
+      "I didn't mean to bother you.",
+      "As you wish.",
+      "I'll step aside. No rush.",
+      "It's a pleasure to see you like this."
+    ],
+    "spite": [
+      "Don't run.",
+      "I saw you.",
+      "If you leave... I'll keep insisting.",
+      "Don't turn your back on me."
+    ],
+    "overwhelmed": [
+      "Too much.",
+      "You're overwhelming me.",
+      "Lower that and really look at me.",
+      "Not like this."
+    ],
+    "bookPage": [
+      "Don't leave me out. Come back soon.",
+      "I saw you watch me. I won't forget.",
+      "I keep what you give me.",
+      "This is yours. So am I."
+    ],
+    "bookTitle": "For you"
   }
 }

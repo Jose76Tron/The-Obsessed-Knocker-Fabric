@@ -78,6 +78,15 @@ public class KnockerModel extends HumanoidModel<KnockerRenderState> {
 		this.hat.yRot = this.head.yRot;
 		this.hat.zRot = this.head.zRot;
 
+		// Gesture reaction: tilts the head to one side when the player jumps nearby.
+		float tilt = Math.max(0.0F, Math.min(1.0F, state.headTiltTicks / 20.0F));
+		if (tilt > 0.0F) {
+			this.head.zRot += tilt * 0.36F;
+			this.head.yRot += tilt * 0.10F;
+			this.hat.zRot = this.head.zRot;
+			this.hat.yRot = this.head.yRot;
+		}
+
 		// animation.knocker.stutter (triggered by query.is_sheared == tag "frozen")
 		if (state.frozen) {
 			float hx = 16.0F * (-0.17F + 0.17F * Mth.cos(time * 2810.0F));

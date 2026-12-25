@@ -3008,6 +3008,72 @@
       "Se te ve tranquilo cuando duermes.",
       "Nadie te hará daño esta noche. Solo yo puedo.",
       "Respira despacio. Me gusta oírte."
-    ]
+    ],
+    "swap": [
+      "Un trueque. No preguntes.",
+      "Ahora llevas algo mío.",
+      "No lo pierdas... o vuelvo a cambiarlo.",
+      "Me gustaba más así."
+    ],
+    "lookAtMe": [
+      "Mírame cuando te hablo.",
+      "Aquí estoy.",
+      "No me ignores.",
+      "Solo quería que me miraras."
+    ],
+    "block": [
+      "Por aquí no.",
+      "No pasas.",
+      "Espera."
+    ],
+    "offerTrap": [
+      "Cobrado.",
+      "Me lo quedo yo.",
+      "Gracias por el favor.",
+      "Mala suerte."
+    ],
+    "offerRefused": [
+      "Ni siquiera lo querías.",
+      "Me lo llevo.",
+      "Otro día será."
+    ],
+    "giftAccepted": [
+      "Lo guardaré.",
+      "Es mío ahora. Gracias.",
+      "No lo olvidaré.",
+      "Me gusta lo que me das."
+    ],
+    "giftReturn": [
+      "Toma. Por lo tuyo.",
+      "Te devuelvo el favor. A mi manera.",
+      "Hecho con cosas mías.",
+      "Guárdalo. No lo he hecho por cualquiera."
+    ],
+    "polite": [
+      "Con permiso.",
+      "No era mi intención molestar.",
+      "Como usted diga.",
+      "Me aparto. Sin prisa.",
+      "Es un placer verle así."
+    ],
+    "spite": [
+      "No corras.",
+      "Te vi.",
+      "Si te vas... insistiré.",
+      "No me des la espalda."
+    ],
+    "overwhelmed": [
+      "Demasiado.",
+      "Me agobias.",
+      "Baja eso y mírame de verdad.",
+      "Así no."
+    ],
+    "bookPage": [
+      "No me dejes fuera. Vuelve pronto.",
+      "Te vi mirarme. No lo olvido.",
+      "Lo que me das lo guardo yo.",
+      "Esto es tuyo. Yo también."
+    ],
+    "bookTitle": "Para ti"
   }
 }
