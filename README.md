@@ -6,21 +6,21 @@ Port a **Minecraft Java Edition (Fabric)** del addon de Bedrock **"The Obsessed 
 
 > **Port a Fabric, traducción y sistema de idiomas por [Jose76Tron](https://github.com/Jose76Tron)** · Repositorio: [Jose76Tron/The-Obsessed-Knocker-Fabric](https://github.com/Jose76Tron/The-Obsessed-Knocker-Fabric)
 >
-> Descarga directa del mod compilado: [dist/obsessed-knocker-1.3.0.jar](dist/obsessed-knocker-1.3.0.jar) (también en la pestaña *Releases* del repositorio, donde cada versión tiene su propia release y notas; ver [CHANGELOG.md](CHANGELOG.md)).
+> Descarga directa del mod compilado: [dist/obsessed-knocker-1.3.1.jar](dist/obsessed-knocker-1.3.1.jar) (también en la pestaña *Releases* del repositorio, donde cada versión tiene su propia release y notas; ver [CHANGELOG.md](CHANGELOG.md)).
 
-- **Versión del mod:** 1.3.0
+- **Versión del mod:** 1.3.1
 - **Minecraft:** 26.4
 - **Fabric Loader:** 0.20.1
 - **Fabric API:** 0.169.4+26.4
 - **Java:** 25
 
-El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.3.0.jar`](dist/obsessed-knocker-1.3.0.jar) (y en `build/libs/` tras compilar).
+El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.3.1.jar`](dist/obsessed-knocker-1.3.1.jar) (y en `build/libs/` tras compilar).
 
 ## Instalación
 
 1. Instala Fabric Loader 0.20.1 para Minecraft 26.4.
 2. Coloca en la carpeta `mods`:
-   - `obsessed-knocker-1.3.0.jar`
+   - `obsessed-knocker-1.3.1.jar`
    - [Fabric API 0.169.4+26.4](https://modrinth.com/mod/fabric-api)
 3. Inicia el juego con el perfil de Fabric 26.4.
 
@@ -124,6 +124,16 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.3.0.jar`](di
 - **Exceso de atención (castigo):** si lo encaras con **espada o hacha en la mano** y lo taladras con la mirada (~1,75 s), se agobia (`Demasiado.`, `Me agobias.`, `Baja eso y mírame de verdad.`…, **−2 de vínculo**): bufa y se escabulle/desaparece (en visitas naturales puede terminar la visita; los `bypass` se esfuman a un escondite). También se cancela su fase educada si sacas el arma. 60 s de espera.
 - **Rechazo y excesos de atención:** en resumen, **ignorarlo o huir** tiene castigo (se arrastra hasta tu espalda, te empuja, se ofende, te castiga con golpes y apariciones, o te quita vínculo) y **atenderlo con calma y sin armas** tiene premio (se vuelve educado y sube el vínculo); **agobiarlo con un arma** lo hace marcharse y baja el vínculo.
 
+### Rendimiento y correcciones (1.3.1)
+
+Parche de rendimiento **solo en servidor** (sin cambios de comportamiento ni de cliente) y una corrección de los regalos devueltos:
+
+- **Una sola consulta de Knockers por nivel y tick** en `KnockerMoodManager` (antes se repetía en cada rutina y por jugador); los Knockers cercanos se reutilizan para bloqueo, trueque, empujón, oferta, arrastre, sombra, gestos, vigilia, «detrás de ti», atención, regalos y defensa territorial. En la defensa territorial, la lista de Knockers candidatos se consulta una vez por nivel (solo si hay algún jugador bajo techo) y la de monstruos una vez por jugador, reutilizándose para todos los Knockers.
+- **Regalos:** el escaneo de objetos en el suelo se hace como máximo **cada 10 ticks** (antes cada 5), con el mismo radio de 9 bloques y **solo si hay un Knocker libre a ≤10 bloques**; mientras no lo haya no se consulta ninguna entidad `ItemEntity` y, en cuanto aparece uno, el escaneo es inmediato.
+- **Bloqueo:** la búsqueda de puerta/pasillo (escaneo de ~405 bloques) se **cachea por posición y orientación del jugador** durante 1 s; antes se repetía 4 veces por segundo aunque no hubiera puerta cerca.
+- **Menos raycasts (mismo resultado):** `isLookingAtMe` comprueba primero con aritmética pura si la mirilla atraviesa la caja del Knocker y solo entonces lanza el raycast de línea de visión; las condiciones que ya se cumplen por producto escalar/orientación se evalúan antes, y las de «no te está mirando» (`dot < 0,35`) descartan al candidato antes de llamar a `isLookingAtMe`.
+- **Corrección:** si un regalo pendiente de devolución vencía sin ningún Knocker cerca, antes quedaba atascado en 0 y no se entregaba hasta regalar otra cosa; ahora reintenta en cada muestra y se entrega en cuanto un Knocker vuelve a estar a ≤24 bloques.
+
 ### Hablar con él
 
 **Por el chat del juego (siempre disponible, también en supervivencia):**
@@ -224,7 +234,7 @@ $env:JAVA_HOME = "C:\ruta\a\jdk-25"
 .\gradlew.bat build
 ```
 
-El JAR queda en `build/libs/obsessed-knocker-1.3.0.jar`.
+El JAR queda en `build/libs/obsessed-knocker-1.3.1.jar`.
 
 Para probar en desarrollo:
 

@@ -2993,7 +2993,8 @@ public class KnockerEntity extends Monster {
 			Vec3 last = this.blockingLastPlayerPos;
 			double moved = last == null ? 0.0 : Math.sqrt(player.distanceToSqr(last));
 			this.blockingLastPlayerPos = player.position();
-			boolean looking = this.isLookingAtMe(player) || this.playerLookingDot(player) > 0.72;
+			// Cheap facing dot first: when it already proves the player is looking, skip the raycasts.
+			boolean looking = this.playerLookingDot(player) > 0.72 || this.isLookingAtMe(player);
 			boolean still = moved < 0.035;
 			if (dist <= 4.6 && looking && still) {
 				this.blockingQuietTicks++;
@@ -3258,9 +3259,10 @@ public class KnockerEntity extends Monster {
 		float yawDelta = Math.abs(Mth.wrapDegrees(yawNow - this.shadeLastYaw));
 		this.shadeLastYaw = yawNow;
 		double dot = this.playerLookingDot(player);
-		boolean caught = this.isLookingAtMe(player)
+		// Cheap dot/yaw conditions first; only if none already catches him do we run the aim check.
+		boolean caught = (yawDelta > 12.0F && dot > -0.15)
 				|| (dot > 0.30 && this.distanceTo(player) <= 5.5 && player.hasLineOfSight(this))
-				|| (yawDelta > 12.0F && dot > -0.15);
+				|| this.isLookingAtMe(player);
 		if (caught) {
 			// Spotted: for a fraction of a second he stays put... then takes a step back.
 			this.shadeCaughtTicks = 5 + this.random.nextInt(4);
@@ -3377,8 +3379,8 @@ public class KnockerEntity extends Monster {
 		this.creepTicks--;
 		this.setFrozen(false);
 		double dist = this.distanceTo(player);
-		boolean noticed = this.isLookingAtMe(player)
-				|| (this.playerLookingDot(player) > 0.25 && dist <= 14.0 && player.hasLineOfSight(this));
+		boolean noticed = (this.playerLookingDot(player) > 0.25 && dist <= 14.0 && player.hasLineOfSight(this))
+				|| this.isLookingAtMe(player);
 		if (noticed) {
 			// You looked at him: the creeping ends and the normal stalking rules apply from here.
 			this.creepTicks = 0;
@@ -3718,7 +3720,7 @@ public class KnockerEntity extends Monster {
 			if (this.modeTicks % 4 == 0) {
 				KnockerUtil.face(this, player.getEyePosition());
 			}
-			boolean looking = this.isLookingAtMe(player) || this.playerLookingDot(player) > 0.78;
+			boolean looking = this.playerLookingDot(player) > 0.78 || this.isLookingAtMe(player);
 			Vec3 last = this.spiteLastPlayerPos;
 			double moved = last == null ? 0.0 : Math.sqrt(player.distanceToSqr(last));
 			this.spiteLastPlayerPos = player.position();
@@ -3986,14 +3988,15 @@ public class KnockerEntity extends Monster {
 		if (this.distanceToSqr(player) > OBSERVATION_RANGE * OBSERVATION_RANGE) {
 			return false;
 		}
-		if (!player.hasLineOfSight(this)) {
-			return false;
-		}
 		Vec3 eye = player.getEyePosition();
 		Vec3 view = player.getViewVector(1.0F);
 		Vec3 end = eye.add(view.scale(OBSERVATION_RANGE));
 		// The crosshair ray has to pierce the Knocker's hitbox (with a small aim-assist margin).
-		return this.getBoundingBox().inflate(0.3).clip(eye, end).isPresent();
+		// This is pure arithmetic, so test it before the much more expensive line-of-sight raycast.
+		if (this.getBoundingBox().inflate(0.3).clip(eye, end).isEmpty()) {
+			return false;
+		}
+		return player.hasLineOfSight(this);
 	}
 
 	public Holder<net.minecraft.world.effect.MobEffect> dummyEffect() {

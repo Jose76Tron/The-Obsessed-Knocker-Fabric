@@ -2,8 +2,20 @@
 
 Cada tanda nueva de cambios se publica en su **propia versión**, con su etiqueta (`vX.Y.Z`), su **release** en GitHub (con notas y JAR adjunto) y su JAR también en `dist/`. Las releases anteriores no se modifican.
 
-- **Última versión:** [v1.3.0](../../releases/tag/v1.3.0)
-- **Versión anterior conservada:** [v1.2.7](../../releases/tag/v1.2.7)
+- **Última versión:** [v1.3.1](../../releases/tag/v1.3.1)
+- **Versiones anteriores conservadas:** [v1.3.0](../../releases/tag/v1.3.0) · [v1.2.7](../../releases/tag/v1.2.7)
+
+## 1.3.1 — Rendimiento (servidor) y regalos devueltos
+
+Parche de rendimiento sin cambios de comportamiento ni de cliente, más una corrección:
+
+- **Una sola consulta de Knockers por nivel y tick** en `KnockerMoodManager` (antes se repetía en cada rutina y por jugador); la lista se reutiliza para todo (bloqueo, trueque, empujón, oferta, arrastre, sombra, gestos, vigilia, «detrás de ti», atención, regalos y defensa territorial). En la defensa territorial, los Knockers candidatos se consultan una vez por nivel (solo si hay un jugador bajo techo) y los monstruos una vez por jugador, reutilizándose entre Knockers.
+- **Escaneo de objetos para regalos más ligero:** como máximo cada 10 ticks (antes cada 5), mismo radio de 9 bloques y **solo si hay un Knocker libre a ≤10 bloques**; mientras no lo haya no se consulta ninguna entidad `ItemEntity` y el escaneo es inmediato en cuanto aparece uno.
+- **Búsqueda de puerta/pasillo cacheada:** el escaneo de ~405 bloques de `findBlockingSpot` se guarda por posición y orientación del jugador durante 1 s (antes se repetía 4 veces por segundo aunque no hubiera puerta cerca).
+- **Menos raycasts (mismo resultado):** `isLookingAtMe` comprueba primero con aritmética pura si la mirilla atraviesa la caja del Knocker (con margen de 0,3) y solo entonces lanza el raycast de línea de visión; las condiciones que ya se cumplen por producto escalar/orientación se evalúan antes, y las de «no te está mirando» (`dot < 0,35`) descartan al candidato antes de llamar a `isLookingAtMe`.
+- **Corrección de regalos devueltos:** si el temporizador de devolución vencía sin ningún Knocker cerca, antes se quedaba en 0 y el regalo pendiente no se entregaba hasta regalar otra cosa; ahora reintenta en cada muestra y se entrega en cuanto un Knocker vuelve a estar a ≤24 bloques.
+- **Verificación:** 61/61 comprobaciones automáticas en cliente real (arnés temporal eliminado antes del build final), incluyendo la devolución con Knocker ausente y reaparecido, bloqueo, trueque, gestos, oferta, arrastre→empujón, sombra, calma/castigo, exceso de atención y regresiones.
+- **Artefactos:** `obsessed-knocker-1.3.1.jar` (7.080.775 bytes; SHA-256 `22ed069f2d667349c66fff6f1c8f4b4a34b03c862dd40ec27f36ad183b6d35bd`) y `obsessed-knocker-1.3.1-sources.jar` (6.982.696 bytes), en `dist/` y en la release `v1.3.1`.
 
 ## 1.3.0 — Contacto físico y control del espacio
 

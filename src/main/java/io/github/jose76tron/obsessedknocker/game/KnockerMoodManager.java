@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -124,10 +125,16 @@ public final class KnockerMoodManager {
 		private UUID seenKnockerUuid;
 		private Vec3 seenPlayerPos;
 		private long seenTick = NEVER;
+		// block spot scan cache (avoid rescanning 400+ blocks every 5 ticks while standing still)
+		private long lastBlockScanTick = NEVER;
+		private BlockPos lastBlockScanPos;
+		private float lastBlockScanYaw;
+		private Vec3 cachedBlockSpot;
+		private boolean hasBlockSpotCache;
 		// gift memory: a gift was thrown to the Knocker and a return gift is owed
 		private int giftReturnTicks;
 		private int pendingReturnGifts;
-		private long lastGiftTick = NEVER;
+		private long lastGiftScanTick = NEVER;
 	}
 
 	private record SleepSpot(Vec3 pos, boolean windowPeek) {
@@ -163,6 +170,8 @@ public final class KnockerMoodManager {
 		cleanupIfNeeded(server, now);
 		try {
 			for (ServerLevel level : server.getAllLevels()) {
+				// One Knocker lookup per level and tick: shared by every player and routine below.
+				List<KnockerEntity> knockers = collectKnockers(level);
 				for (ServerPlayer player : level.players()) {
 					try {
 						if (player == null || !player.isAlive() || player.isSpectator()) {
@@ -170,12 +179,12 @@ public final class KnockerMoodManager {
 						}
 						PlayerState state = STATES.computeIfAbsent(player.getUUID(), id -> new PlayerState());
 						state.lastSeenServerTick = now;
-						tickContainer(player, level, state, now);
-						tickMotionAndGestures(player, level, state, now);
-						tickGifts(player, level, state, now);
-						tickAttention(player, level, state, now);
-						tickContact(player, level, state, now);
-						tickSleep(player, level, state);
+						tickContainer(player, level, state, now, knockers);
+						tickMotionAndGestures(player, level, state, now, knockers);
+						tickGifts(player, level, state, now, knockers);
+						tickAttention(player, level, state, now, knockers);
+						tickContact(player, level, state, now, knockers);
+						tickSleep(player, level, state, knockers);
 					} catch (Exception ignored) {
 						// A player or level disappearing mid-tick must never break the server tick.
 					}
@@ -189,6 +198,13 @@ public final class KnockerMoodManager {
 			} catch (Exception ignored) {
 			}
 		}
+	}
+
+	/** Snapshot of every alive Knocker in a level, fetched once per manager tick. */
+	private static List<KnockerEntity> collectKnockers(ServerLevel level) {
+		List<KnockerEntity> list = new ArrayList<>();
+		list.addAll(level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()));
+		return list;
 	}
 
 	private static void cleanupIfNeeded(MinecraftServer server, long now) {
@@ -211,7 +227,8 @@ public final class KnockerMoodManager {
 
 	// ------------------------------------------------------------------ "behind you" after closing a container
 
-	private static void tickContainer(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+	private static void tickContainer(ServerPlayer player, ServerLevel level, PlayerState state, long now,
+			List<KnockerEntity> knockers) {
 		boolean container = isContainerMenu(player.containerMenu);
 		if (container) {
 			if (!state.inContainer) {
@@ -225,7 +242,7 @@ public final class KnockerMoodManager {
 		}
 		state.inContainer = false;
 		state.containerPos = null;
-		tryBehindMoment(player, level, state, now);
+		tryBehindMoment(player, level, state, now, knockers);
 	}
 
 	private static boolean isContainerMenu(AbstractContainerMenu menu) {
@@ -233,24 +250,15 @@ public final class KnockerMoodManager {
 				|| menu instanceof HopperMenu;
 	}
 
-	private static void tryBehindMoment(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+	private static void tryBehindMoment(ServerPlayer player, ServerLevel level, PlayerState state, long now,
+			List<KnockerEntity> knockers) {
 		if (player.isCreative()) {
 			return;
 		}
 		if (state.lastBehindTick != NEVER && now - state.lastBehindTick < BEHIND_COOLDOWN_TICKS) {
 			return;
 		}
-		KnockerEntity knocker = null;
-		double best = 48.0 * 48.0;
-		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-				&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e)
-				&& !e.hasActiveMood() && !e.isFrozen())) {
-			double d = k.distanceToSqr(player);
-			if (d <= best) {
-				best = d;
-				knocker = k;
-			}
-		}
+		KnockerEntity knocker = nearestFreeKnocker(knockers, player, 48.0, false, true);
 		if (knocker != null) {
 			// Only consume the cooldown when there was actually a Knocker around to do it.
 			state.lastBehindTick = now;
@@ -258,9 +266,28 @@ public final class KnockerMoodManager {
 		}
 	}
 
+	/** Nearest Knocker in the cached list matching the free-Knocker rules (optionally excluding frozen ones). */
+	private static KnockerEntity nearestFreeKnocker(List<KnockerEntity> knockers, ServerPlayer player, double radius,
+			boolean excludeConversing, boolean excludeFrozen) {
+		KnockerEntity best = null;
+		double bestDist = radius * radius;
+		for (KnockerEntity k : knockers) {
+			if (!k.isAlive() || k.isRemoved() || k.getMode() != KnockerMode.STALK || KnockerVisitManager.isDayVisit(k)
+					|| k.hasActiveMood() || (excludeConversing && k.isConversing()) || (excludeFrozen && k.isFrozen())) {
+				continue;
+			}
+			double d = k.distanceToSqr(player);
+			if (d <= bestDist) {
+				bestDist = d;
+				best = k;
+			}
+		}
+		return best;
+	}
+
 	// ------------------------------------------------------------------ sleep watch
 
-	private static void tickSleep(ServerPlayer player, ServerLevel level, PlayerState state) {
+	private static void tickSleep(ServerPlayer player, ServerLevel level, PlayerState state, List<KnockerEntity> knockers) {
 		if (!player.isSleeping()) {
 			return;
 		}
@@ -271,9 +298,11 @@ public final class KnockerMoodManager {
 		}
 		KnockerEntity knocker = null;
 		double best = 96.0 * 96.0;
-		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-				&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e)
-				&& !e.hasActiveMood() && !e.isConversing() && !e.isFrozen())) {
+		for (KnockerEntity k : knockers) {
+			if (!k.isAlive() || k.isRemoved() || k.getMode() != KnockerMode.STALK || KnockerVisitManager.isDayVisit(k)
+					|| k.hasActiveMood() || k.isConversing() || k.isFrozen()) {
+				continue;
+			}
 			double d = k.distanceToSqr(player);
 			if (d <= best) {
 				best = d;
@@ -464,6 +493,9 @@ public final class KnockerMoodManager {
 			return;
 		}
 		for (ServerLevel level : server.getAllLevels()) {
+			// One Knocker lookup per level, and only once an indoor player actually needs it; the
+			// candidates are then reused for every other indoor player in the same level.
+			List<KnockerEntity> candidates = null;
 			for (ServerPlayer player : level.players()) {
 				if (player == null || !player.isAlive() || player.isSpectator() || player.isCreative()) {
 					continue;
@@ -471,12 +503,31 @@ public final class KnockerMoodManager {
 				if (!isInsideHouse(level, player)) {
 					continue;
 				}
-				List<? extends KnockerEntity> knockers = level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-						&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e)
-						&& !e.hasActiveMood() && !e.isConversing() && !e.isFrozen()
-						&& e.distanceToSqr(player) <= TERRITORIAL_MAX_KNOCKER_DIST * TERRITORIAL_MAX_KNOCKER_DIST);
-				for (KnockerEntity knocker : knockers) {
-					LivingEntity mob = findTerritorialMob(level, player, knocker);
+				if (candidates == null) {
+					candidates = new ArrayList<>();
+					for (KnockerEntity k : collectKnockers(level)) {
+						if (k.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(k) && !k.hasActiveMood()
+								&& !k.isConversing() && !k.isFrozen()) {
+							candidates.add(k);
+						}
+					}
+					if (candidates.isEmpty()) {
+						break;
+					}
+				}
+				// Monster scan is shared by every Knocker candidate for this player, and only fetched on demand.
+				List<Monster> mobs = null;
+				for (KnockerEntity knocker : candidates) {
+					if (!knocker.isAlive() || knocker.isRemoved() || knocker.hasActiveMood() || knocker.isFrozen()
+							|| knocker.distanceToSqr(player) > TERRITORIAL_MAX_KNOCKER_DIST * TERRITORIAL_MAX_KNOCKER_DIST) {
+						continue;
+					}
+					if (mobs == null) {
+						mobs = level.getEntitiesOfClass(Monster.class,
+								player.getBoundingBox().inflate(TERRITORIAL_INDOOR_RADIUS),
+								m -> m.isAlive() && !m.isRemoved() && isTerritorialIntruder(m));
+					}
+					LivingEntity mob = findTerritorialMob(mobs, player, knocker);
 					if (mob == null) {
 						continue;
 					}
@@ -513,12 +564,13 @@ public final class KnockerMoodManager {
 		return false;
 	}
 
-	private static LivingEntity findTerritorialMob(ServerLevel level, ServerPlayer player, KnockerEntity knocker) {
+	private static LivingEntity findTerritorialMob(List<Monster> mobs, ServerPlayer player, KnockerEntity knocker) {
 		LivingEntity best = null;
 		double bestDist = TERRITORIAL_INDOOR_RADIUS * TERRITORIAL_INDOOR_RADIUS;
-		List<Monster> mobs = level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(TERRITORIAL_INDOOR_RADIUS),
-				m -> m != knocker && m.isAlive() && !m.isRemoved() && isTerritorialIntruder(m));
 		for (Monster mob : mobs) {
+			if (mob == knocker || !mob.isAlive() || mob.isRemoved()) {
+				continue;
+			}
 			double d = mob.distanceToSqr(player);
 			if (d <= bestDist && knocker.distanceToSqr(mob) <= TERRITORIAL_MAX_MOB_DIST * TERRITORIAL_MAX_MOB_DIST) {
 				bestDist = d;
@@ -547,23 +599,44 @@ public final class KnockerMoodManager {
 		return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
 	}
 
-	/** Nearest Knocker that is stalking, not busy, not frozen and (optionally) not conversing. */
-	private static KnockerEntity findFreeKnocker(ServerLevel level, ServerPlayer player, double radius, boolean excludeConversing) {
-		KnockerEntity best = null;
-		double bestDist = radius * radius;
-		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-				&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e)
-				&& !e.hasActiveMood() && !e.isFrozen() && (!excludeConversing || !e.isConversing()))) {
-			double d = k.distanceToSqr(player);
-			if (d <= bestDist) {
-				bestDist = d;
-				best = k;
-			}
-		}
-		return best;
+	/** Nearest Knocker (from the per-tick cached list) that is stalking, not busy, not frozen and (optionally) not conversing. */
+	private static KnockerEntity findFreeKnocker(List<KnockerEntity> knockers, ServerPlayer player, double radius,
+			boolean excludeConversing) {
+		return nearestFreeKnocker(knockers, player, radius, excludeConversing, true);
 	}
 
-	private static void tickMotionAndGestures(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+	/**
+	 * Same result as {@code !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35}, but the cheap
+	 * dot check goes first so the line-of-sight logic is only reached when the dot condition holds.
+	 */
+	private static boolean isLookingAwayFrom(KnockerEntity k, ServerPlayer player) {
+		return k.playerLookingDot(player) < 0.35 && !k.isLookingAtMe(player);
+	}
+
+	/**
+	 * Cached blocking-spot lookup: the 9x5x9 block scan only runs when the player changes block/rotation or
+	 * every second, instead of four times per second while standing still facing the same way.
+	 */
+	private static Vec3 cachedBlockingSpot(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+		BlockPos pos = player.blockPosition();
+		float yaw = player.getYRot();
+		boolean cacheHit = state.hasBlockSpotCache && state.lastBlockScanPos != null && state.lastBlockScanPos.equals(pos)
+				&& Math.abs(Mth.wrapDegrees(yaw - state.lastBlockScanYaw)) < 8.0F
+				&& state.lastBlockScanTick != NEVER && now - state.lastBlockScanTick < 20;
+		if (cacheHit) {
+			return state.cachedBlockSpot;
+		}
+		Vec3 spot = findBlockingSpot(player, level);
+		state.hasBlockSpotCache = true;
+		state.lastBlockScanPos = pos.immutable();
+		state.lastBlockScanYaw = yaw;
+		state.lastBlockScanTick = now;
+		state.cachedBlockSpot = spot;
+		return spot;
+	}
+
+	private static void tickMotionAndGestures(ServerPlayer player, ServerLevel level, PlayerState state, long now,
+			List<KnockerEntity> knockers) {
 		boolean first = !state.hasLastPos;
 		double dx = state.hasLastPos ? player.getX() - state.lastX : 0.0;
 		double dz = state.hasLastPos ? player.getZ() - state.lastZ : 0.0;
@@ -593,9 +666,11 @@ public final class KnockerMoodManager {
 		if (!first && !player.isCreative() && (crouchStart || jumpStart)) {
 			// Gesture reactions only when the Knocker can actually see the player (and is free to react).
 			List<KnockerEntity> visible = new ArrayList<>();
-			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-					&& e.getMode() == KnockerMode.STALK && !e.hasActiveMood() && !e.isConversing() && !e.isInvisible()
-					&& e.distanceToSqr(player) <= 22.0 * 22.0)) {
+			for (KnockerEntity k : knockers) {
+				if (!k.isAlive() || k.isRemoved() || k.getMode() != KnockerMode.STALK || k.hasActiveMood()
+						|| k.isConversing() || k.isInvisible() || k.distanceToSqr(player) > 22.0 * 22.0) {
+					continue;
+				}
 				if (k.distanceToSqr(player) <= 6.0 * 6.0 || player.hasLineOfSight(k)) {
 					visible.add(k);
 				}
@@ -620,16 +695,23 @@ public final class KnockerMoodManager {
 
 	// ---- calm / polite reward and "overwhelmed" / spite punishments ----
 
-	private static void tickAttention(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+	private static void tickAttention(ServerPlayer player, ServerLevel level, PlayerState state, long now,
+			List<KnockerEntity> knockers) {
 		if (player.isCreative()) {
 			return;
 		}
 		KnockerEntity looked = null;
 		double best = 24.0 * 24.0;
-		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-				&& e.getMode() == KnockerMode.STALK && e.distanceToSqr(player) <= 24.0 * 24.0 && e.isLookingAtMe(player))) {
+		for (KnockerEntity k : knockers) {
+			if (!k.isAlive() || k.isRemoved() || k.getMode() != KnockerMode.STALK) {
+				continue;
+			}
 			double d = k.distanceToSqr(player);
-			if (d <= best) {
+			if (d > best) {
+				continue;
+			}
+			// isLookingAtMe tests the crosshair clip before the line-of-sight raycast.
+			if (k.isLookingAtMe(player)) {
 				best = d;
 				looked = k;
 			}
@@ -678,18 +760,23 @@ public final class KnockerMoodManager {
 		// Punishment for turning your back: after a sighting, running away or locking yourself behind walls.
 		if (state.seenKnockerUuid != null && state.seenTick != NEVER && now - state.seenTick <= 100) {
 			KnockerEntity target = null;
-			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER,
-					e -> e.isAlive() && !e.isRemoved() && e.getUUID().equals(state.seenKnockerUuid))) {
-				target = k;
+			for (KnockerEntity k : knockers) {
+				if (k.isAlive() && !k.isRemoved() && k.getUUID().equals(state.seenKnockerUuid)) {
+					target = k;
+					break;
+				}
 			}
 			if (target == null) {
 				state.seenKnockerUuid = null;
 			} else if (!KnockerVisitManager.isDayVisit(target) && target.getMode() == KnockerMode.STALK) {
 				double movedFromSeen = state.seenPlayerPos == null ? 0.0 : Math.sqrt(player.distanceToSqr(state.seenPlayerPos));
-				boolean lookingNow = target.isLookingAtMe(player);
-				boolean hidden = !player.hasLineOfSight(target);
-				boolean ranAway = movedFromSeen > 4.0 && !lookingNow;
-				boolean hidAway = movedFromSeen > 1.5 && hidden && now - state.seenTick >= 5;
+				// Neither fleeing nor hiding can trigger without moving >1.5 blocks from where he was seen.
+				boolean ranAway = false;
+				boolean hidAway = false;
+				if (movedFromSeen > 1.5) {
+					ranAway = movedFromSeen > 4.0 && !target.isLookingAtMe(player);
+					hidAway = !player.hasLineOfSight(target) && now - state.seenTick >= 5;
+				}
 				if ((ranAway || hidAway) && (target.isPolite() || target.isCreeping() || !target.hasActiveMood())) {
 					state.seenKnockerUuid = null;
 					state.calmTicks = 0;
@@ -703,8 +790,9 @@ public final class KnockerMoodManager {
 
 	// ---- blocking, swap, shoulder shove, offer, creep, close shadowing ----
 
-	private static void tickContact(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
-		if (player.isCreative() || player.isSleeping()) {
+	private static void tickContact(ServerPlayer player, ServerLevel level, PlayerState state, long now,
+			List<KnockerEntity> knockers) {
+		if (player.isCreative() || player.isSleeping() || knockers.isEmpty()) {
 			return;
 		}
 		int tier = Math.max(0, Math.min(3, BondManager.getTier(player)));
@@ -712,9 +800,9 @@ public final class KnockerMoodManager {
 
 		// 1) Blocking the doorway / narrow corridor the player is facing.
 		if (cooldownReady(state.lastBlockTick, now, BLOCK_COOLDOWN_TICKS)) {
-			KnockerEntity k = findFreeKnocker(level, player, 32.0, true);
+			KnockerEntity k = findFreeKnocker(knockers, player, 32.0, true);
 			if (k != null && player.getRandom().nextDouble() < KnockerEntity.blockChance(tier)) {
-				Vec3 spot = findBlockingSpot(player, level);
+				Vec3 spot = cachedBlockingSpot(player, level, state, now);
 				if (spot != null) {
 					k.startBlocking(player, spot);
 					if (k.isBlocking()) {
@@ -729,14 +817,21 @@ public final class KnockerMoodManager {
 		if (!player.getOffhandItem().isEmpty() && cooldownReady(state.lastSwapTick, now, SWAP_COOLDOWN_TICKS)) {
 			KnockerEntity k = null;
 			double best = 4.5 * 4.5;
-			for (KnockerEntity e : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-					&& e.getMode() == KnockerMode.STALK && !e.hasActiveMood() && !KnockerVisitManager.isDayVisit(e)
-					&& e.distanceToSqr(player) <= 4.5 * 4.5 && e.isFacingPlayer(player) && player.hasLineOfSight(e))) {
-				double d = e.distanceToSqr(player);
-				if (d <= best) {
-					best = d;
-					k = e;
+			for (KnockerEntity e : knockers) {
+				if (!e.isAlive() || e.isRemoved() || e.getMode() != KnockerMode.STALK || e.hasActiveMood()
+						|| KnockerVisitManager.isDayVisit(e)) {
+					continue;
 				}
+				double d = e.distanceToSqr(player);
+				if (d > best || d > 4.5 * 4.5) {
+					continue;
+				}
+				// Cheap facing/distance checks before the line-of-sight raycast.
+				if (!e.isFacingPlayer(player) || !player.hasLineOfSight(e)) {
+					continue;
+				}
+				best = d;
+				k = e;
 			}
 			if (k != null && player.getRandom().nextDouble() < KnockerEntity.swapChance(tier)) {
 				state.lastSwapTick = now;
@@ -747,8 +842,13 @@ public final class KnockerMoodManager {
 		// 3) Shoulder shove: a creeping Knocker that reached the player's back, or one already close behind.
 		if (cooldownReady(state.lastShoveTick, now, SHOVE_COOLDOWN_TICKS)
 				&& (state.stationaryTicks >= 25 || containerOpen)) {
-			for (KnockerEntity e : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved() && e.isCreeping()
-					&& e.distanceToSqr(player) <= 4.2 * 4.2 && !e.isLookingAtMe(player) && e.playerLookingDot(player) < 0.35)) {
+			for (KnockerEntity e : knockers) {
+				if (!e.isAlive() || e.isRemoved() || !e.isCreeping() || e.distanceToSqr(player) > 4.2 * 4.2) {
+					continue;
+				}
+				if (!isLookingAwayFrom(e, player)) {
+					continue;
+				}
 				if (player.getRandom().nextDouble() < KnockerEntity.shoveChance(tier)) {
 					e.startShoulderShove(player);
 					if (e.isShoving()) {
@@ -760,8 +860,8 @@ public final class KnockerMoodManager {
 		}
 		if (cooldownReady(state.lastShoveTick, now, SHOVE_COOLDOWN_TICKS)
 				&& (state.stationaryTicks >= 40 || containerOpen)) {
-			KnockerEntity k = findFreeKnocker(level, player, 6.5, true);
-			if (k != null && !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35
+			KnockerEntity k = findFreeKnocker(knockers, player, 6.5, true);
+			if (k != null && isLookingAwayFrom(k, player)
 					&& player.getRandom().nextDouble() < KnockerEntity.shoveChance(tier)) {
 				k.startShoulderShove(player);
 				if (k.isShoving()) {
@@ -773,10 +873,10 @@ public final class KnockerMoodManager {
 
 		// 4) Slow "forced exchange": stops in front of the player holding an item out.
 		if (state.stationaryTicks >= 60 && !containerOpen && cooldownReady(state.lastOfferTick, now, OFFER_COOLDOWN_TICKS)) {
-			KnockerEntity k = findFreeKnocker(level, player, 40.0, true);
+			KnockerEntity k = findFreeKnocker(knockers, player, 40.0, true);
 			if (k != null && k.getMainHandItem().isEmpty()) {
 				double d = k.distanceTo(player);
-				if (d >= 6.5 && d <= 40.0 && !k.isLookingAtMe(player)
+				if (d >= 6.5 && d <= 40.0 && isLookingAwayFrom(k, player)
 						&& player.getRandom().nextDouble() < KnockerEntity.offerChance(tier)) {
 					k.startOffer(player);
 					if (k.isOffering()) {
@@ -789,10 +889,10 @@ public final class KnockerMoodManager {
 
 		// 5) Creeping closer when ignored while standing still (or busy with a container).
 		if ((state.stationaryTicks >= 100 || containerOpen) && cooldownReady(state.lastCreepTick, now, CREEP_COOLDOWN_TICKS)) {
-			KnockerEntity k = findFreeKnocker(level, player, 24.0, true);
+			KnockerEntity k = findFreeKnocker(knockers, player, 24.0, true);
 			if (k != null) {
 				double d = k.distanceTo(player);
-				if (d >= 6.5 && !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35
+				if (d >= 6.5 && isLookingAwayFrom(k, player)
 						&& player.getRandom().nextDouble() < KnockerEntity.creepChance(tier)) {
 					k.startCreeping(player);
 					if (k.isCreeping()) {
@@ -805,8 +905,8 @@ public final class KnockerMoodManager {
 
 		// 6) Walking around: glued one block behind the player's back.
 		if (state.movingTicks >= 15 && cooldownReady(state.lastShadeTick, now, SHADE_COOLDOWN_TICKS)) {
-			KnockerEntity k = findFreeKnocker(level, player, 40.0, true);
-			if (k != null && !k.isLookingAtMe(player) && k.playerLookingDot(player) < 0.35
+			KnockerEntity k = findFreeKnocker(knockers, player, 40.0, true);
+			if (k != null && isLookingAwayFrom(k, player)
 					&& player.getRandom().nextDouble() < KnockerEntity.shadeChance(tier)) {
 				k.startShade(player);
 				if (k.isShading()) {
@@ -902,18 +1002,22 @@ public final class KnockerMoodManager {
 
 	// ---- gifts: throwing an item to the Knocker makes him remember and return a gift ----
 
-	private static void tickGifts(ServerPlayer player, ServerLevel level, PlayerState state, long now) {
+	private static void tickGifts(ServerPlayer player, ServerLevel level, PlayerState state, long now,
+			List<KnockerEntity> knockers) {
 		if (player.isCreative()) {
 			return;
 		}
-		// Return gift pending: delivered once the Knocker is near the player again.
-		if (state.pendingReturnGifts > 0 && state.giftReturnTicks > 0) {
+		// Return gift pending: delivered once a Knocker is near the player again. While none is near it
+		// retries on the next sample instead of getting stuck at zero.
+		if (state.pendingReturnGifts > 0) {
 			state.giftReturnTicks = Math.max(0, state.giftReturnTicks - SAMPLE_TICKS);
 			if (state.giftReturnTicks <= 0) {
 				KnockerEntity near = null;
 				double best = 24.0 * 24.0;
-				for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-						&& !KnockerVisitManager.isDayVisit(e) && e.distanceToSqr(player) <= 24.0 * 24.0)) {
+				for (KnockerEntity k : knockers) {
+					if (!k.isAlive() || k.isRemoved() || KnockerVisitManager.isDayVisit(k)) {
+						continue;
+					}
 					double d = k.distanceToSqr(player);
 					if (d <= best) {
 						best = d;
@@ -935,9 +1039,26 @@ public final class KnockerMoodManager {
 				}
 			}
 		}
-		if (state.lastGiftTick != NEVER && now - state.lastGiftTick < 10) {
+		if (knockers.isEmpty()) {
 			return;
 		}
+		// New gifts: at most one scan every 10 ticks, and only when a free Knocker is within 10 blocks.
+		if (state.lastGiftScanTick != NEVER && now - state.lastGiftScanTick < 10) {
+			return;
+		}
+		List<KnockerEntity> receivers = new ArrayList<>();
+		for (KnockerEntity k : knockers) {
+			if (!k.isAlive() || k.isRemoved() || k.getMode() != KnockerMode.STALK || KnockerVisitManager.isDayVisit(k)
+					|| k.hasActiveMood() || k.distanceToSqr(player) > 10.0 * 10.0) {
+				continue;
+			}
+			receivers.add(k);
+		}
+		if (receivers.isEmpty()) {
+			// No item scan and no throttle stamp: as soon as a Knocker is in range we check immediately.
+			return;
+		}
+		state.lastGiftScanTick = now;
 		// Items thrown by the player (thrower set) or brand-new unclaimed drops next to them (some drop paths
 		// do not stamp the thrower, so fresh items near the player are treated as gifts too).
 		List<ItemEntity> thrown = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(9.0),
@@ -950,21 +1071,18 @@ public final class KnockerMoodManager {
 		for (ItemEntity item : thrown) {
 			KnockerEntity receiver = null;
 			double best = 6.0 * 6.0;
-			for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER, e -> e.isAlive() && !e.isRemoved()
-					&& e.getMode() == KnockerMode.STALK && !KnockerVisitManager.isDayVisit(e) && !e.hasActiveMood()
-					&& e.distanceToSqr(item) <= 6.0 * 6.0 && e.distanceToSqr(player) <= 10.0 * 10.0)) {
-				double d = k.distanceToSqr(item);
-				if (d <= best) {
-					best = d;
-					receiver = k;
+			for (KnockerEntity k : receivers) {
+				if (!k.isAlive() || k.isRemoved() || k.distanceToSqr(item) > best) {
+					continue;
 				}
+				best = k.distanceToSqr(item);
+				receiver = k;
 			}
 			if (receiver == null) {
 				continue;
 			}
 			ItemStack gifted = item.getItem().copy();
 			item.discard();
-			state.lastGiftTick = now;
 			state.pendingReturnGifts = Math.min(3, state.pendingReturnGifts + 1);
 			if (state.giftReturnTicks <= 0) {
 				state.giftReturnTicks = GIFT_RETURN_DELAY_TICKS;
