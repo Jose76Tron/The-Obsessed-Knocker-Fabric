@@ -2,6 +2,7 @@ package io.github.jose76tron.obsessedknocker.game;
 
 import io.github.jose76tron.obsessedknocker.ObsessedKnocker;
 import io.github.jose76tron.obsessedknocker.bond.BondManager;
+import io.github.jose76tron.obsessedknocker.config.KnockerConfig;
 import io.github.jose76tron.obsessedknocker.entity.KnockerEntity;
 import io.github.jose76tron.obsessedknocker.entity.KnockerMode;
 import io.github.jose76tron.obsessedknocker.i18n.KnockerLang;
@@ -62,7 +63,9 @@ import java.util.UUID;
  *       house (or peeks through a window) and watches them while they sleep.</li>
  *   <li><b>Jealousy:</b> petting a tamed animal or interacting with a villager can make the
  *       Knocker jealous: he stares, then shoves the animal/villager away from the player and
- *       steps between them and the player when the player talks to it again. It never hurts them.</li>
+ *       steps between them and the player when the player talks to it again. It never hurts them.
+ *       If the optional PatPat mod is installed, patting any other living creature or player can
+ *       also trigger the same jealousy (PatPat is never required).</li>
  *   <li><b>Territorial defense:</b> if a zombie, skeleton, creeper, spider or enderman gets too
  *       close to the house while the player is inside, the Knocker may go kill it by himself.</li>
  * </ul>
@@ -440,7 +443,37 @@ public final class KnockerMoodManager {
 		if (!isJealousTarget(target)) {
 			return;
 		}
-		// Talking to the same pet/villager while he is already jealous: step between them.
+		tryStartJealousy(player, level, target);
+	}
+
+	/**
+	 * Called by the optional PatPat compatibility mixin whenever a valid PatPat pat is handled on
+	 * the server. Patting any other living creature (pets, animals, villagers, other players...)
+	 * uses the same jealousy roll, cooldown and routines as petting/villager interaction.
+	 * Patting the Knocker itself, or a creative/spectator player, never triggers jealousy.
+	 */
+	public static void onPlayerPatEntity(ServerPlayer player, ServerLevel level, Entity target) {
+		if (!KnockerConfig.patpatJealousyEnabled()) {
+			return;
+		}
+		if (player == null || level == null || target == null || !player.isAlive() || player.isSpectator()) {
+			return;
+		}
+		if (!(target instanceof LivingEntity) || target == player || target instanceof KnockerEntity) {
+			return;
+		}
+		if (target.level() != level || !target.isAlive() || target.isRemoved()) {
+			return;
+		}
+		if (target instanceof ServerPlayer other && (other.isCreative() || other.isSpectator())) {
+			return;
+		}
+		tryStartJealousy(player, level, target);
+	}
+
+	private static void tryStartJealousy(ServerPlayer player, ServerLevel level, Entity target) {
+		// Talking to / patting the same pet, villager, mob or player while he is already jealous:
+		// step between them.
 		for (KnockerEntity k : level.getEntities(ModEntities.KNOCKER,
 				e -> e.isAlive() && !e.isRemoved() && e.isJealousOf(player, target))) {
 			k.interposeJealousy(player, target);

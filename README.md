@@ -6,21 +6,23 @@ Port a **Minecraft Java Edition (Fabric)** del addon de Bedrock **"The Obsessed 
 
 > **Port a Fabric, traducción y sistema de idiomas por [Jose76Tron](https://github.com/Jose76Tron)** · Repositorio: [Jose76Tron/The-Obsessed-Knocker-Fabric](https://github.com/Jose76Tron/The-Obsessed-Knocker-Fabric)
 >
-> Descarga directa del mod compilado: [dist/obsessed-knocker-1.3.1.jar](dist/obsessed-knocker-1.3.1.jar) (también en la pestaña *Releases* del repositorio, donde cada versión tiene su propia release y notas; ver [CHANGELOG.md](CHANGELOG.md)).
+> Descarga directa del mod compilado: [dist/obsessed-knocker-1.4.0.jar](dist/obsessed-knocker-1.4.0.jar) (también en la pestaña *Releases* del repositorio, donde cada versión tiene su propia release y notas; ver [CHANGELOG.md](CHANGELOG.md)).
 
-- **Versión del mod:** 1.3.1
+- **Versión del mod:** 1.4.0
 - **Minecraft:** 26.4
 - **Fabric Loader:** 0.20.1
 - **Fabric API:** 0.169.4+26.4
 - **Java:** 25
 
-El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.3.1.jar`](dist/obsessed-knocker-1.3.1.jar) (y en `build/libs/` tras compilar).
+El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.4.0.jar`](dist/obsessed-knocker-1.4.0.jar) (y en `build/libs/` tras compilar).
+
+> **PatPat es opcional:** si tienes instalado el mod [PatPat](https://modrinth.com/mod/patpat), el Knocker sentirá celos cuando hagas *pat pat* a otros seres vivos o jugadores (ver [Integración opcional con PatPat](#integración-opcional-con-patpat-140)). The Obsessed Knocker no lo necesita para funcionar.
 
 ## Instalación
 
 1. Instala Fabric Loader 0.20.1 para Minecraft 26.4.
 2. Coloca en la carpeta `mods`:
-   - `obsessed-knocker-1.3.1.jar`
+   - `obsessed-knocker-1.4.0.jar`
    - [Fabric API 0.169.4+26.4](https://modrinth.com/mod/fabric-api)
 3. Inicia el juego con el perfil de Fabric 26.4.
 
@@ -106,6 +108,13 @@ El JAR compilado listo para usar está en [`dist/obsessed-knocker-1.3.1.jar`](di
 - Una vez al día, **a pleno sol** (`tod` 6000–7200; desde el índice de día 1, el segundo día del mundo), el planificador hace una tirada (`noon_knock_enabled` y `noon_knock_chance_per_day`, 12 % por defecto; tras un aviso espera de 1 a 3 días) entre los jugadores que tengan una **puerta a ≤16 bloques**.
 - Si toca: se oyen **tres golpecitos educados** en la puerta (10 ticks de separación, `knocker.knock_polite`) y, justo después, aparece un **objeto absurdo/aleatorio en el felpudo** (un bloque libre junto a la puerta): flor, pluma, carbón, huevo, pez globo, hueso, hilo, bola de slime, ojo de araña, pata de conejo, concha de nautilo, pepita de oro, fragmento de prismarina, amatista, tinta luminosa, carne podrida, miel, escama de tortuga… **No aparece ningún Knocker**: si abres la puerta no hay nadie, solo el regalo. Tiene su propio interruptor y no depende de `allow_natural_spawn` ni del vínculo.
 - Estado en scoreboard: `ok_last_noon_day`, `ok_next_noon_day` y `ok_noon_day` bajo `#knocker`.
+
+### Integración opcional con PatPat (1.4.0)
+
+- **No es obligatorio:** The Obsessed Knocker funciona exactamente igual sin PatPat. Si el mod [PatPat](https://modrinth.com/mod/patpat) está instalado (probado con `1.3.3+26.4+fabric`), la integración se activa sola; PatPat no entra en el JAR ni se añade a las dependencias obligatorias.
+- **Qué hace:** cuando haces **pat pat** con PatPat (por defecto **Mayús + clic derecho** con la mano vacía) a cualquier ser vivo que no sea un Knocker —mascotas, animales, aldeanos u otros jugadores—, el Knocker reacciona con las mismas rutinas de celos que al acariciar mascotas o hablar con aldeanos: mismas probabilidades (**15 % / 30 % / 55 % / 100 %** según vínculo), 12 s de espera, mirada fija, acercamiento, **empujón sin daño** (también a otros jugadores) e **interposición** si repites el pat pat durante el episodio. Acariciar al propio Knocker no provoca celos.
+- **Cómo se engancha:** PatPat 1.3.x no expone una API pública de eventos, así que se intercepta de forma opcional su paquete de pat en el servidor mediante un mixin condicional que solo se aplica si `patpat` está cargado (y con `require = 0`, para que un cambio futuro del método no rompa la partida: simplemente dejaría de aplicarse).
+- **Interruptor:** `patpat_jealousy_enabled` en `config/obsessedknocker.json` (`true` por defecto); ponlo a `false` para desactivar solo estos celos.
 
 ### Contacto físico y control del espacio (novedades de 1.3.0)
 
@@ -193,7 +202,8 @@ El mod incluye un sistema de traducción propio para **todo el contenido del Kno
     "day_stalk_duration_seconds": 120,
     "night_chance_after_day_stalk": 0.9,
     "noon_knock_enabled": true,
-    "noon_knock_chance_per_day": 0.12
+    "noon_knock_chance_per_day": 0.12,
+    "patpat_jealousy_enabled": true
   }
   ```
 
@@ -211,8 +221,9 @@ El mod incluye un sistema de traducción propio para **todo el contenido del Kno
   - `night_chance_after_day_stalk` (0–1): probabilidad de visita nocturna la noche del mismo ciclo en que hubo acecho diurno (0.90 por defecto); esa noche ignora el descanso.
   - `noon_knock_enabled`: activa/desactiva la visita del mediodía (los tres golpecitos y el objeto en el felpudo; `true` por defecto).
   - `noon_knock_chance_per_day` (0–1): probabilidad de la visita del mediodía en cada día elegible (0.12 por defecto).
+  - `patpat_jealousy_enabled`: activa/desactiva los celos cuando el jugador hace *pat pat* con el mod opcional PatPat (`true` por defecto; si PatPat no está instalado no hace nada).
 
-  El archivo se relee al arrancar; las claves ausentes o con valores fuera de rango usan su valor por defecto (con un aviso en el registro) y no hace falta reescribir configs antiguos (uno de 14 claves sigue funcionando: las 2 claves nuevas toman su valor por defecto con 2 avisos). El estado del planificador se guarda en el mundo con los objetivos de scoreboard `ok_last_night`, `ok_last_visit`, `ok_next_night`, `ok_last_day`, `ok_next_day`, `ok_day_stalk`, `ok_last_noon_day`, `ok_next_noon_day` y `ok_noon_day` del marcador `#knocker`.
+  El archivo se relee al arrancar; las claves ausentes o con valores fuera de rango usan su valor por defecto (con un aviso en el registro) y no hace falta reescribir configs antiguos: las claves nuevas que falten (por ejemplo `patpat_jealousy_enabled` en un config de 1.3.1) toman su valor por defecto con un aviso. El estado del planificador se guarda en el mundo con los objetivos de scoreboard `ok_last_night`, `ok_last_visit`, `ok_next_night`, `ok_last_day`, `ok_next_day`, `ok_day_stalk`, `ok_last_noon_day`, `ok_next_noon_day` y `ok_noon_day` del marcador `#knocker`.
 - **Idioma por defecto del servidor:** se toma de la clave `language` de `config/obsessedknocker.json`; si el valor no es válido se usa `es`.
 - **Idioma por jugador (sin tocar el config):**
   - En el menú **Ver vínculo / Check bond** hay un botón de idioma (`Idioma: Español` / `Language: English`): al pulsarlo cambia tu idioma y recarga la pantalla.
@@ -234,7 +245,7 @@ $env:JAVA_HOME = "C:\ruta\a\jdk-25"
 .\gradlew.bat build
 ```
 
-El JAR queda en `build/libs/obsessed-knocker-1.3.1.jar`.
+El JAR queda en `build/libs/obsessed-knocker-1.4.0.jar`.
 
 Para probar en desarrollo:
 
@@ -247,9 +258,10 @@ Para probar en desarrollo:
 
 - `src/main/java/io/github/jose76tron/obsessedknocker/`
   - `ObsessedKnocker.java` – inicialización, red, eventos, `.bond`, `.lang`, chat `>` y ganchos `UseEntityCallback`/`AttackEntityCallback` para los celos.
+  - `mixin/ObsessedKnockerMixinPlugin.java`, `mixin/compat/patpat/PatPatServerPacketManagerMixin.java` y `src/main/resources/obsessedknocker.mixins.json` – integración **opcional** con PatPat: el plugin solo aplica el mixin si el mod `patpat` está cargado; `build.gradle` lo declara `compileOnly` desde el Maven de Modrinth y PatPat no se empaqueta ni es dependencia de `fabric.mod.json`.
   - `registry/` – registro de entidad, objetos, sonidos y pestaña creativa.
   - `entity/KnockerEntity.java`, `KnockerMode.java`, `KnockerGoals.java` – entidad y su IA (acecho nocturno en anclas ocultas con congelación/huida/jumpscare raro; seguidor diurno que camina, se congela al mirarlo y se escabulle; estado de conversación; rutinas de seguir, cantar, celos, ofensa con golpes y ventana, momento «detrás de ti», vigilia al dormir y defensa territorial; y las rutinas de 1.3.0: bloquear el paso, empujón de hombro con giro de cámara, sombra pegada a la espalda, acecho que se acerca al ser ignorado, intercambio forzado con señuelo, calma/educación, castigo por huir e imitación de agacharse y ladeo de cabeza; datos sincronizados `DATA_VISIT_KIND` y `DATA_HEAD_TILT`; el guardián recoge objetos del suelo y los sostiene en la mano; furia, guardián y sueño de los `bypass`).
-  - `config/KnockerConfig.java` – lectura tolerante y valores por defecto de `config/obsessedknocker.json` (16 claves: noche, día, aviso nocturno, jumpscare, visita del mediodía).
+  - `config/KnockerConfig.java` – lectura tolerante y valores por defecto de `config/obsessedknocker.json` (17 claves: noche, día, aviso nocturno, jumpscare, visita del mediodía y `patpat_jealousy_enabled` para la integración opcional con PatPat).
   - `game/KnockerManager.java`, `KnockerVisitManager.java`, `KnockerMoodManager.java`, `StalkManager.java`, `AmbientManager.java`, `KnockerActions.java` – coordinación general, planificador persistente de visitas nocturnas y diurnas con presupuesto y aviso de noche, planificador y evento de la visita del mediodía (tres golpecitos + objeto en el felpudo), disparadores de las rutinas sociales y de contacto (cofres/hornos, dormir, celos, defensa territorial; bloquear paso en puertas/pasillos, trueque de off-hand, empujón, oferta señuelo, arrastre al ser ignorado, sombra al caminar, calma/educación, castigo por huir, exceso de atención, gestos de agacharse/saltar, regalos arrojados con devolución) y regalos, enfriamiento de jumpscare, capa de atmósfera oculta (catálogo nocturno completo y mínimo diurno) y utilidades de acciones.
   - `chat/ChatService.java` – conversación por el chat del juego con prefijo `>`: emparejamiento local ES/EN (alias, etiquetas del menú y similitud), respuestas privadas y límite de frecuencia.
   - `menu/MenuService.java` – 6 páginas del menú de diálogo, llamada (Find me/Help) que convierte la visita natural en `bypass` + conversación/guardián, pedir lo que lleva en la mano (decisión y entrega), gustos recordados (`k_like_*` y «¿Qué me gusta?»), respuestas privadas para chat y anti-abuso del vínculo.
@@ -271,7 +283,7 @@ El addon original mezcla JSON de entidad, scripts `@minecraft/server` (JavaScrip
 - Todo el texto visible del Knocker (diálogos, menús, mensajes y frases) está externalizado en `i18n/en.json` y `i18n/es.json`; el inglés reproduce el texto original del addon y el español es su traducción completa.
 - Los diálogos, frases, niveles de vínculo, ganancias de vínculo y varias reglas numéricas (20 s de guardián, 48.000 ticks de primera aparición, etc.) son los del script original.
 - **Rediseño de terror sobre el addon:** la rutina nocturna original (perseguir al jugador, tocar puertas/ventanas, jugar con bloques, robar cofres y regalar objetos) se sustituyó por un **stalker sigiloso**: planificador de visitas raras con noches de descanso, acecho inmóvil en escondites ocultos, congelación/desaparición al ser observado o abordado, jumpscare muy raro y una capa de sonidos y susurros ambientales que sólo se oyen cuando el Knocker está oculto. Las visitas naturales ya no tocan puertas ni ventanas físicamente, no juegan con bloques, no roban ni dejan regalos; los golpes en puertas, voces en cristales y pasos en el techo son ahora avisos fantasma de la capa de atmósfera. La furia sólo se desencadena al atacar al Knocker y el guardián sólo actúa desde el menú ("Help").
-- **Acecho diurno, llamada, chat, páginas 5–6, música, interacciones sociales y contacto físico (añadidos propios de la versión Fabric):** el planificador diurno con seguidor que camina, el «aviso» que refuerza la noche tras un acecho diurno, la conversión de una visita en llamada (Find me/Help) con estado de conversación, el chat privado con prefijo `>`, la página 5 con 17 interacciones (Sígueme, ¿Estás bien?, ¿Estás ahí?, ¿Qué haces?, Deja de seguirme, No me mires, Espérame, No me toques, Buenas noches, Buenos días, ¿Estás solo?, ¿Te gusto?, ¿Por qué estás aquí?, Cántame algo, ¿Tienes hambre?, ¿Jugamos?, Dame lo que tienes), la página 6 «Lo que te gusta» (7 gustos + ¿Qué me gusta?), la recogida de objetos por el guardián para pedírselos después, la música de caja de música que sustituye a la de Minecraft durante las visitas naturales, las rutinas de compañero/celos/territorio/espacio/sueño/mediodía (seguir y cantar de verdad según vínculo, celos de mascotas y aldeanos sin dañarlos, ofensa con golpes rápidos y otra ventana, defensa territorial automática, aparecer detrás al cerrar un cofre u horno con regalo tímido, mirarte dormir dentro o desde la ventana y los tres golpecitos del mediodía con objeto en el felpudo) y las rutinas de **contacto físico y control del espacio de 1.3.0** (bloquearte la puerta o el pasillo y apartarse solo tras esperar mirándolo, empujón de hombro con giro de cámara, sombra pegada a un bloque de tu espalda, trueque de la mano secundaria en un parpadeo, regalos que recuerda y devuelve, imitación al agacharte y ladeo de cabeza al saltar, arrastre si lo ignoras, oferta señuelo con efecto breve, calma «educada» como premio y castigo por huir o agobiarlo con un arma) son funciones nuevas que no existían en el addon de Bedrock; reutilizan el sistema de diálogo, vínculo y memoria originales.
+- **Acecho diurno, llamada, chat, páginas 5–6, música, interacciones sociales y contacto físico (añadidos propios de la versión Fabric):** el planificador diurno con seguidor que camina, el «aviso» que refuerza la noche tras un acecho diurno, la conversión de una visita en llamada (Find me/Help) con estado de conversación, el chat privado con prefijo `>`, la página 5 con 17 interacciones (Sígueme, ¿Estás bien?, ¿Estás ahí?, ¿Qué haces?, Deja de seguirme, No me mires, Espérame, No me toques, Buenas noches, Buenos días, ¿Estás solo?, ¿Te gusto?, ¿Por qué estás aquí?, Cántame algo, ¿Tienes hambre?, ¿Jugamos?, Dame lo que tienes), la página 6 «Lo que te gusta» (7 gustos + ¿Qué me gusta?), la recogida de objetos por el guardián para pedírselos después, la música de caja de música que sustituye a la de Minecraft durante las visitas naturales, las rutinas de compañero/celos/territorio/espacio/sueño/mediodía (seguir y cantar de verdad según vínculo, celos de mascotas y aldeanos sin dañarlos, ofensa con golpes rápidos y otra ventana, defensa territorial automática, aparecer detrás al cerrar un cofre u horno con regalo tímido, mirarte dormir dentro o desde la ventana y los tres golpecitos del mediodía con objeto en el felpudo) las rutinas de **contacto físico y control del espacio de 1.3.0** (bloquearte la puerta o el pasillo y apartarse solo tras esperar mirándolo, empujón de hombro con giro de cámara, sombra pegada a un bloque de tu espalda, trueque de la mano secundaria en un parpadeo, regalos que recuerda y devuelve, imitación al agacharte y ladeo de cabeza al saltar, arrastre si lo ignoras, oferta señuelo con efecto breve, calma «educada» como premio y castigo por huir o agobiarlo con un arma), el parche de rendimiento de 1.3.1 y la **integración opcional con PatPat de 1.4.0** (celos cuando haces pat pat a otros seres vivos o jugadores, sin que PatPat sea obligatorio) son funciones nuevas que no existían en el addon de Bedrock; reutilizan el sistema de diálogo, vínculo y memoria originales.
 - **Versionado (desde 1.3.0):** cada tanda nueva de cambios va en su propia versión, etiqueta y release (con su JAR y notas); las releases anteriores se conservan intactas. Consulta [CHANGELOG.md](CHANGELOG.md).
 - No se ha portado el *camera shake* (`camerashake` no tiene equivalente directo sencillo en Fabric), ni el bloqueo de luz `light_block_7` que el addon usaba con la antorcha de alma (truco visual de Bedrock), ni estados internos que el propio addon dejaba sin usar (`morgen`, `allowkx`/`allowkh`, etc.).
 - El texto del menú se muestra en una pantalla propia de Java con el mismo aspecto (título, cuerpo y botones; los saltos de línea de los botones se muestran como espacio para que quepan).

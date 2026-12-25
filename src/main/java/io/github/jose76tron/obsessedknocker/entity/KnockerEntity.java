@@ -2002,7 +2002,7 @@ public class KnockerEntity extends Monster {
 			}
 			KnockerUtil.face(this, target.getEyePosition());
 		} else {
-			// Push the pet / villager away from the player. It is never hurt.
+			// Push the pet / villager / mob / other player away from the player. It is never hurt.
 			KnockerUtil.face(this, target.getEyePosition());
 			if (dist > 1.9) {
 				if (this.modeTicks % 10 == 0 || this.getNavigation().isDone()) {
@@ -2021,6 +2021,9 @@ public class KnockerEntity extends Monster {
 						flat = 1.0;
 					}
 					target.push(dx / flat * 0.45, 0.18, dz / flat * 0.45);
+					if (target instanceof ServerPlayer pushedPlayer && pushedPlayer.connection != null) {
+						pushedPlayer.connection.send(new ClientboundSetEntityMotionPacket(pushedPlayer));
+					}
 					KnockerUtil.playSound(level, this, ModSounds.KNOCKER_HUFF, SoundSource.HOSTILE, 0.8F, 1.12F, 10.0);
 					this.jealousPushCooldown = 24;
 				}

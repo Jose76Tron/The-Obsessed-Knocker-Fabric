@@ -2,8 +2,22 @@
 
 Cada tanda nueva de cambios se publica en su **propia versión**, con su etiqueta (`vX.Y.Z`), su **release** en GitHub (con notas y JAR adjunto) y su JAR también en `dist/`. Las releases anteriores no se modifican.
 
-- **Última versión:** [v1.3.1](../../releases/tag/v1.3.1)
-- **Versiones anteriores conservadas:** [v1.3.0](../../releases/tag/v1.3.0) · [v1.2.7](../../releases/tag/v1.2.7)
+- **Última versión:** [v1.4.0](../../releases/tag/v1.4.0)
+- **Versiones anteriores conservadas:** [v1.3.1](../../releases/tag/v1.3.1) · [v1.3.0](../../releases/tag/v1.3.0) · [v1.2.7](../../releases/tag/v1.2.7)
+
+## 1.4.0 — Integración opcional con PatPat (celos al hacer pat pat)
+
+Integración **opcional** con el mod [PatPat](https://modrinth.com/mod/patpat) (probado con `1.3.3+26.4+fabric`). **PatPat no es obligatorio**: sin él, el mod carga y funciona exactamente igual que en 1.3.1.
+
+- **Sin API pública en PatPat 1.3.x:** se revisó el JAR y el código fuente de PatPat (LopyMine/patpat) y no expone eventos ni callbacks para pats. La integración intercepta de forma opcional su manejador de paquetes de pat en el servidor (`PatPatServerPacketManager.handlePacket`) con un **mixin condicional**: un `IMixinConfigPlugin` comprueba si el mod `patpat` está cargado y solo entonces lo aplica. El mixin se declara con `require = 0` para que, si una versión futura de PatPat cambia el método, la integración simplemente no se aplique en vez de romper la partida.
+- **Dependencia solo de compilación:** `build.gradle` añade el Maven de Modrinth y `compileOnly "maven.modrinth:patpat:1.3.3+26.4+fabric"`; PatPat no se empaqueta en el JAR, no se añade a `depends` de `fabric.mod.json` y no hace falta instalarlo.
+- **Qué hace:** cuando el jugador hace **pat pat** (por defecto Mayús + clic derecho con la mano vacía) a cualquier ser vivo que no sea un Knocker —mascotas, animales, aldeanos u otros jugadores—, el Knocker usa las mismas rutinas de celos que al acariciar mascotas o hablar con aldeanos: mismas probabilidades (15/30/55/100 % según vínculo), 12 s de espera, mirada fija, acercamiento, empujón sin daño e interposición si se repite el pat pat durante el episodio (también si se acaricia de nuevo al mismo objetivo).
+- **Objetivos y exclusiones:** se admite cualquier `LivingEntity` (incluidos otros jugadores en supervivencia/aventura); se excluyen el propio jugador, los Knockers (acariciar al Knocker no provoca celos) y los jugadores en creativo/espectador. El empujón a otro jugador sincroniza su movimiento con `ClientboundSetEntityMotionPacket`.
+- **Interruptor:** nueva clave `patpat_jealousy_enabled` en `config/obsessedknocker.json` (`true` por defecto); si se pone a `false`, los pats no provocan celos. El resto de la configuración no cambia (17 claves en total; los configs antiguos sin la clave usan `true` con un aviso).
+- **Verificación:**
+  - **Sin PatPat:** 61/61 comprobaciones del arnés de regresión (1.3.1) en cliente real, sin errores de mixin; el mod carga y funciona sin PatPat.
+  - **Con PatPat 1.3.3+26.4:** 61/61 comprobaciones de regresión + **14/14** comprobaciones específicas de la integración en cliente real: pat a una vaca → celos, mensaje y empujón; segundo pat → interposición; pat al propio Knocker → sin celos; `patpat_jealousy_enabled=false` → sin celos; pat a otro jugador (FakePlayer) → celos, mensaje y empuje (delta 0,45); celos clásicos con aldeano → siguen funcionando. Arnés temporal eliminado antes del build final; sin `AutoTest` ni clases de PatPat dentro del JAR.
+- **Artefactos:** `obsessed-knocker-1.4.0.jar` (7.084.392 bytes; SHA-256 `7e6dc4ad9b8dad445d1d4a5cf4607f2f2b669ec7a871e61bdec0ef4699201065`) y `obsessed-knocker-1.4.0-sources.jar` (6.985.947 bytes), en `dist/` y en la release `v1.4.0`.
 
 ## 1.3.1 — Rendimiento (servidor) y regalos devueltos
 

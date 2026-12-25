@@ -30,6 +30,7 @@ public final class KnockerConfig {
 	private static final String KEY_NIGHT_CHANCE_AFTER_DAY_STALK = "night_chance_after_day_stalk";
 	private static final String KEY_NOON_KNOCK_ENABLED = "noon_knock_enabled";
 	private static final String KEY_NOON_KNOCK_CHANCE_PER_DAY = "noon_knock_chance_per_day";
+	private static final String KEY_PATPAT_JEALOUSY_ENABLED = "patpat_jealousy_enabled";
 
 	private static final boolean DEFAULT_ALLOW_NATURAL_SPAWN = true;
 	private static final double DEFAULT_SPAWN_CHANCE_PER_NIGHT = 0.25;
@@ -46,6 +47,7 @@ public final class KnockerConfig {
 	private static final double DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK = 0.90;
 	private static final boolean DEFAULT_NOON_KNOCK_ENABLED = true;
 	private static final double DEFAULT_NOON_KNOCK_CHANCE_PER_DAY = 0.12;
+	private static final boolean DEFAULT_PATPAT_JEALOUSY_ENABLED = true;
 
 	private static final double SPAWN_CHANCE_MIN = 0.0;
 	private static final double SPAWN_CHANCE_MAX = 1.0;
@@ -85,6 +87,7 @@ public final class KnockerConfig {
 	private static volatile double nightChanceAfterDayStalk = DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK;
 	private static volatile boolean noonKnockEnabled = DEFAULT_NOON_KNOCK_ENABLED;
 	private static volatile double noonKnockChancePerDay = DEFAULT_NOON_KNOCK_CHANCE_PER_DAY;
+	private static volatile boolean patpatJealousyEnabled = DEFAULT_PATPAT_JEALOUSY_ENABLED;
 
 	private KnockerConfig() {
 	}
@@ -105,6 +108,7 @@ public final class KnockerConfig {
 		nightChanceAfterDayStalk = DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK;
 		noonKnockEnabled = DEFAULT_NOON_KNOCK_ENABLED;
 		noonKnockChancePerDay = DEFAULT_NOON_KNOCK_CHANCE_PER_DAY;
+		patpatJealousyEnabled = DEFAULT_PATPAT_JEALOUSY_ENABLED;
 	}
 
 	public static synchronized void load(JsonObject root, Path source) {
@@ -139,6 +143,7 @@ public final class KnockerConfig {
 		noonKnockEnabled = readBoolean(root, KEY_NOON_KNOCK_ENABLED, DEFAULT_NOON_KNOCK_ENABLED, source);
 		noonKnockChancePerDay = readDouble(root, KEY_NOON_KNOCK_CHANCE_PER_DAY, DEFAULT_NOON_KNOCK_CHANCE_PER_DAY,
 				NOON_KNOCK_CHANCE_MIN, NOON_KNOCK_CHANCE_MAX, source);
+		patpatJealousyEnabled = readBoolean(root, KEY_PATPAT_JEALOUSY_ENABLED, DEFAULT_PATPAT_JEALOUSY_ENABLED, source);
 	}
 
 	/** Complete template (language + every gameplay key) used when creating the config file. */
@@ -160,6 +165,7 @@ public final class KnockerConfig {
 		json.addProperty(KEY_NIGHT_CHANCE_AFTER_DAY_STALK, DEFAULT_NIGHT_CHANCE_AFTER_DAY_STALK);
 		json.addProperty(KEY_NOON_KNOCK_ENABLED, DEFAULT_NOON_KNOCK_ENABLED);
 		json.addProperty(KEY_NOON_KNOCK_CHANCE_PER_DAY, DEFAULT_NOON_KNOCK_CHANCE_PER_DAY);
+		json.addProperty(KEY_PATPAT_JEALOUSY_ENABLED, DEFAULT_PATPAT_JEALOUSY_ENABLED);
 		return json;
 	}
 
@@ -246,6 +252,13 @@ public final class KnockerConfig {
 
 	public static double noonKnockChancePerDay() {
 		return noonKnockChancePerDay;
+	}
+
+	// ------------------------------------------------------------------ optional PatPat integration
+
+	/** Whether patting a living entity with the optional PatPat mod can make the Knocker jealous. */
+	public static boolean patpatJealousyEnabled() {
+		return patpatJealousyEnabled;
 	}
 
 	// ------------------------------------------------------------------ tolerant readers

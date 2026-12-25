@@ -11,6 +11,15 @@ base {
 }
 
 repositories {
+	// PatPat is only a compile-time reference for the optional compatibility mixin;
+	// it is NOT required at runtime and is not bundled or declared as a dependency.
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+		content {
+			includeGroup 'maven.modrinth'
+		}
+	}
 }
 
 loom {
@@ -28,6 +37,8 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Optional PatPat integration: compile-only, never loaded or needed at runtime unless the user installs PatPat.
+	compileOnly "maven.modrinth:patpat:${project.patpat_version}"
 }
 
 processResources {

@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "io.github.jose76tron.obsessedknocker.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"plugin": "io.github.jose76tron.obsessedknocker.mixin.ObsessedKnockerMixinPlugin",
+	"mixins": [
+		"compat.patpat.PatPatServerPacketManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
